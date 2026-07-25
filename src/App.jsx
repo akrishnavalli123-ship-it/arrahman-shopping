@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 
@@ -87,6 +88,7 @@ export default function App() {
             {/* 404 */}
             <Route path="*" element={<AppLayout showFooter={false}><NotFound /></AppLayout>} />
           </Routes>
+          <SpeedInsights />
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>
