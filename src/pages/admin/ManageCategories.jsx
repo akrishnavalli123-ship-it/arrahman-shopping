@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageCategories() {
   const [categories, setCategories] = useState([]);
@@ -79,7 +80,6 @@ export default function ManageCategories() {
   };
 
   const handleDelete = async (cat) => {
-    // Check if any products reference this category
     const { count, error: countError } = await supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
@@ -98,7 +98,6 @@ export default function ManageCategories() {
       return;
     }
 
-    // No products — confirm and delete
     if (window.confirm(`Delete "${cat.name}"? This cannot be undone.`)) {
       const { error } = await supabase.from('categories').delete().eq('id', cat.id);
       if (error) {
@@ -112,139 +111,69 @@ export default function ManageCategories() {
   return (
     <>
       <style>{`
-        .manage-header {
+        .admin-page-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 24px;
+          margin-bottom: 28px;
           flex-wrap: wrap;
           gap: 16px;
         }
-        .manage-title {
-          font-family: var(--font-heading);
-          font-size: 1.6rem;
+        .admin-page-title {
+          font-size: 1.8rem;
           font-weight: 800;
           color: var(--color-text);
+          letter-spacing: -0.03em;
         }
-        .manage-table-wrap {
-          background: white;
-          border-radius: var(--radius-lg);
-          border: 1px solid var(--color-border);
-          overflow: hidden;
+        .categories-glass-table-wrap {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-xl);
+          padding: 24px;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.04), inset 0 1.5px 2px rgba(255,255,255,1);
+          overflow-x: auto;
         }
-        .manage-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-        .manage-table th {
-          text-align: left;
-          padding: 14px 16px;
-          font-size: 0.8rem;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          color: var(--color-text-muted);
-          background: white;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .manage-table td {
-          padding: 14px 16px;
-          border-bottom: 1px solid var(--color-border);
-          vertical-align: middle;
-        }
-        .manage-table tr:last-child td { border-bottom: none; }
-        .manage-table tr:hover td { background: var(--color-bg-alt); }
-        .cat-image-thumb {
-          width: 48px; height: 48px;
-          border-radius: var(--radius-sm);
-          overflow: hidden;
-          background: var(--color-bg-alt);
+        .cat-thumb-lens {
+          width: 46px; height: 46px;
+          border-radius: var(--radius-md);
+          background: rgba(255, 255, 255, 0.8);
+          border: 1px solid rgba(255, 255, 255, 0.9);
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid var(--color-border);
+          overflow: hidden;
+          font-size: 1.5rem;
         }
-        .cat-image-thumb img { width: 100%; height: 100%; object-fit: cover; }
-        .actions-cell {
-          display: flex;
-          gap: 8px;
-        }
-        .action-btn {
-          padding: 6px 12px;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-sm);
-          background: white;
-          font-size: 0.8rem;
+        .cat-thumb-lens img { width: 100%; height: 100%; object-fit: cover; }
+        .action-btn-glass {
+          padding: 6px 14px;
+          border-radius: var(--radius-full);
+          background: rgba(255, 255, 255, 0.7);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          font-weight: 700;
+          font-size: 0.82rem;
+          color: var(--color-text);
           cursor: pointer;
-          transition: all 0.2s;
-          font-family: var(--font-body);
+          transition: all 0.2s ease;
         }
-        .action-btn:hover { background: var(--color-bg-alt); border-color: var(--color-text-secondary); }
-        .action-btn-danger { color: #DC2626; border-color: #FECACA; }
-        .action-btn-danger:hover { background: #FEF2F2; border-color: #F87171; }
-        .form-card {
-          background: white;
-          border-radius: var(--radius-lg);
-          border: 1px solid var(--color-border);
-          padding: 24px;
-          margin-bottom: 24px;
-          animation: fadeInUp 0.3s ease;
-        }
-        .form-card h3 {
-          font-family: var(--font-heading);
-          font-size: 1.2rem;
-          margin-bottom: 20px;
-        }
-        .form-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
-        .form-actions {
-          display: flex;
-          gap: 12px;
-          margin-top: 20px;
-        }
-        .warning-banner {
-          padding: 16px 20px;
-          background: #FEF3C7;
-          border: 1px solid #FDE68A;
-          border-radius: var(--radius-md);
-          margin-bottom: 16px;
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-        }
-        .warning-banner-icon { font-size: 1.5rem; flex-shrink: 0; }
-        .warning-banner-text h4 {
-          color: #92400E;
-          margin-bottom: 4px;
-          font-size: 0.95rem;
-        }
-        .warning-banner-text p {
-          color: #B45309;
-          font-size: 0.85rem;
-        }
-        .warning-banner-close {
-          margin-left: auto;
-          background: none;
-          border: none;
-          color: #92400E;
-          cursor: pointer;
-          font-size: 1.2rem;
-          padding: 0 4px;
-        }
-        @media (max-width: 600px) {
-          .form-row { grid-template-columns: 1fr; }
-          .manage-table { font-size: 0.85rem; }
-          .actions-cell { flex-direction: column; }
+        .action-btn-glass:hover {
+          background: var(--color-primary);
+          color: white;
+          transform: translateY(-2px);
         }
       `}</style>
 
       <div>
-        <div className="manage-header">
-          <h1 className="manage-title">📁 Manage Categories</h1>
+        <div className="admin-page-header">
+          <div>
+            <h1 className="admin-page-title">📁 Store Categories</h1>
+            <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+              Add, organize, and manage shop product categories.
+            </p>
+          </div>
           <button
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary"
             onClick={() => {
               setShowForm(true);
               setEditingId(null);
@@ -252,39 +181,33 @@ export default function ManageCategories() {
               setError('');
             }}
           >
-            + Add Category
+            + Add New Category
           </button>
         </div>
 
-        {error && (
-          <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', borderRadius: '8px', color: 'var(--color-danger)', marginBottom: '16px', fontSize: '0.9rem' }}>
-            ⚠️ {error}
-          </div>
-        )}
+        {error && <div className="badge badge-danger" style={{ width: '100%', padding: '12px', marginBottom: '20px' }}>⚠️ {error}</div>}
 
-        {/* Delete Warning */}
         {deleteWarning && (
-          <div className="warning-banner">
-            <span className="warning-banner-icon">⚠️</span>
-            <div className="warning-banner-text">
-              <h4>Cannot Delete "{deleteWarning.category.name}"</h4>
-              <p>
-                This category has <strong>{deleteWarning.productCount}</strong> product{deleteWarning.productCount !== 1 ? 's' : ''} linked to it.
-                Please reassign or delete those products first.
-              </p>
-            </div>
-            <button className="warning-banner-close" onClick={() => setDeleteWarning(null)}>✕</button>
+          <div className="glass-panel" style={{ padding: '20px', marginBottom: '24px', background: 'rgba(217, 119, 6, 0.12)', borderColor: 'rgba(217, 119, 6, 0.3)' }}>
+            <h4 style={{ color: '#B45309', marginBottom: '4px' }}>Cannot Delete "{deleteWarning.category.name}"</h4>
+            <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
+              This category currently contains <strong>{deleteWarning.productCount}</strong> products. Reassign or delete those products before deleting this category.
+            </p>
+            <button className="btn btn-outline btn-sm" onClick={() => setDeleteWarning(null)} style={{ marginTop: '12px' }}>
+              Dismiss
+            </button>
           </div>
         )}
 
-        {/* Add/Edit Form */}
         {showForm && (
-          <div className="form-card">
-            <h3>{editingId ? '✏️ Edit Category' : '➕ Add New Category'}</h3>
-            <form onSubmit={handleSubmit}>
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Category Name *</label>
+          <div className="modal-overlay">
+            <div className="modal">
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '20px' }}>
+                {editingId ? '✏️ Edit Category' : '➕ Create New Category'}
+              </h2>
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Category Name *</label>
                   <input
                     type="text"
                     value={formData.name}
@@ -293,8 +216,8 @@ export default function ManageCategories() {
                     required
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Display Order</label>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Display Order</label>
                   <input
                     type="number"
                     value={formData.display_order}
@@ -302,62 +225,61 @@ export default function ManageCategories() {
                     min="0"
                   />
                 </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Image URL</label>
-                <input
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  placeholder="https://example.com/image.jpg"
-                />
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                  {saving ? 'Saving...' : (editingId ? 'Update' : 'Add Category')}
-                </button>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => { setShowForm(false); setEditingId(null); setError(''); }}>
-                  Cancel
-                </button>
-              </div>
-            </form>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Image URL (Optional)</label>
+                  <input
+                    type="url"
+                    value={formData.image_url}
+                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                    placeholder="https://example.com/image.jpg"
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+                  <button type="submit" className="btn btn-primary" disabled={saving} style={{ flex: 1 }}>
+                    {saving ? 'Saving...' : editingId ? 'Update Category' : 'Create Category'}
+                  </button>
+                  <button type="button" className="btn btn-outline" onClick={() => { setShowForm(false); setEditingId(null); }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
 
-        {/* Categories Table */}
-        <div className="manage-table-wrap">
+        <div className="categories-glass-table-wrap">
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-light)' }}>Loading...</div>
+            <LoadingSpinner />
           ) : categories.length > 0 ? (
-            <table className="manage-table">
+            <table className="glass-table">
               <thead>
                 <tr>
                   <th>Order</th>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Actions</th>
+                  <th>Visual</th>
+                  <th>Category Name</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {categories.map((cat) => (
                   <tr key={cat.id}>
-                    <td style={{ fontWeight: 600, color: 'var(--color-text-light)', width: '60px' }}>
-                      {cat.display_order}
-                    </td>
+                    <td style={{ fontWeight: 800, color: 'var(--color-primary)' }}>#{cat.display_order}</td>
                     <td>
-                      <div className="cat-image-thumb">
-                        {cat.image_url ? (
-                          <img src={cat.image_url} alt={cat.name} />
-                        ) : (
-                          <span style={{ fontSize: '1.5rem' }}>📁</span>
-                        )}
+                      <div className="cat-thumb-lens">
+                        {cat.image_url ? <img src={cat.image_url} alt="" /> : '📁'}
                       </div>
                     </td>
-                    <td style={{ fontWeight: 600 }}>{cat.name}</td>
-                    <td>
-                      <div className="actions-cell">
-                        <button className="action-btn" onClick={() => handleEdit(cat)}>✏️ Edit</button>
-                        <button className="action-btn action-btn-danger" onClick={() => handleDelete(cat)}>🗑️ Delete</button>
+                    <td style={{ fontWeight: 800, fontSize: '1rem' }}>{cat.name}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '8px' }}>
+                        <button className="action-btn-glass" onClick={() => handleEdit(cat)}>✏️ Edit</button>
+                        <button
+                          className="action-btn-glass"
+                          onClick={() => handleDelete(cat)}
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          🗑️ Delete
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -365,9 +287,7 @@ export default function ManageCategories() {
               </tbody>
             </table>
           ) : (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-light)' }}>
-              No categories yet. Click "Add Category" to create one.
-            </div>
+            <div style={{ textAlign: 'center', padding: '36px' }}>No categories created yet.</div>
           )}
         </div>
       </div>

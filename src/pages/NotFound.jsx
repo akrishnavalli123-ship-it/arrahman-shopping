@@ -4,63 +4,45 @@ export default function NotFound() {
   return (
     <>
       <style>{`
-        .not-found-page {
-          padding-top: var(--header-height);
+        .not-found-view {
           min-height: 100vh;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: var(--color-bg);
-          text-align: center;
-          padding: calc(var(--header-height) + 20px) 20px 40px;
+          padding: calc(var(--header-height) + 24px) 20px 48px;
         }
-        .not-found-content {
-          animation: fadeInUp 0.5s ease;
+        .not-found-glass-card {
+          max-width: 480px;
+          width: 100%;
+          background: rgba(255, 255, 255, 0.7);
+          backdrop-filter: var(--glass-blur-heavy);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: var(--radius-xl);
+          padding: 48px 36px;
+          text-align: center;
+          box-shadow: 0 30px 70px -10px rgba(16, 117, 56, 0.15), inset 0 2px 2px rgba(255, 255, 255, 1);
         }
         .not-found-code {
           font-family: var(--font-heading);
-          font-size: 8rem;
+          font-size: 6rem;
           font-weight: 800;
-          color: var(--color-text);
           line-height: 1;
+          background: linear-gradient(135deg, #107538 0%, #D4901C 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
           margin-bottom: 12px;
-          letter-spacing: -0.04em;
-        }
-        .not-found-title {
-          font-family: var(--font-heading);
-          font-size: 2rem;
-          font-weight: 700;
-          margin-bottom: 12px;
-          color: var(--color-text);
-        }
-        .not-found-desc {
-          color: var(--color-text-secondary);
-          font-size: 1.1rem;
-          margin-bottom: 32px;
-          max-width: 400px;
-        }
-        .not-found-content .btn-primary {
-          background: transparent;
-          color: var(--color-primary);
-          border: 1px solid var(--color-primary);
-          border-radius: var(--radius-md);
-          padding: 12px 24px;
-          font-weight: 600;
-          transition: background var(--transition-base), color var(--transition-base);
-        }
-        .not-found-content .btn-primary:hover {
-          background: var(--color-primary);
-          color: white;
         }
       `}</style>
-      <div className="not-found-page">
-        <div className="not-found-content">
+      <div className="not-found-view">
+        <div className="not-found-glass-card">
           <div className="not-found-code">404</div>
-          <h1 className="not-found-title">Page Not Found</h1>
-          <p className="not-found-desc">
-            Oops! The page you're looking for doesn't exist or has been moved.
+          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '8px' }}>Page Not Found</h1>
+          <p style={{ color: 'var(--color-text-secondary)', marginBottom: '28px' }}>
+            The page you are looking for might have been moved or does not exist.
           </p>
-          <Link to="/" className="btn btn-primary btn-lg">🏠 Go Home</Link>
+          <Link to="/" className="btn btn-primary btn-lg">
+            🏠 Return to Storefront
+          </Link>
         </div>
       </div>
     </>

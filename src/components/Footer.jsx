@@ -4,154 +4,176 @@ export default function Footer() {
   return (
     <>
       <style>{`
-        .site-footer {
-          background: var(--color-bg-alt);
-          border-top: 1px solid var(--color-border);
-          padding: 48px 0 0;
+        .site-footer-wrapper {
+          padding: 32px var(--container-padding) 24px;
+          margin-top: 48px;
         }
-        .footer-inner {
+        .footer-glass-capsule {
           max-width: var(--container-max);
           margin: 0 auto;
-          padding: 0 var(--container-padding);
+          background: rgba(255, 255, 255, 0.62);
+          backdrop-filter: var(--glass-blur-heavy);
+          -webkit-backdrop-filter: var(--glass-blur-heavy);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-xl);
+          padding: 48px 40px 24px;
+          box-shadow: 0 25px 60px -15px rgba(18, 50, 30, 0.1), inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+        .footer-grid {
           display: grid;
-          grid-template-columns: 1.5fr 1fr 1fr;
+          grid-template-columns: 1.4fr 1fr 1fr;
           gap: 40px;
+          margin-bottom: 36px;
         }
-        .footer-section h3 {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: var(--color-text-muted);
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          margin-bottom: 16px;
+        .footer-brand-section {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
         }
-        .footer-brand-name {
-          font-size: 1rem;
-          font-weight: 700;
+        .footer-brand-title {
+          font-family: var(--font-heading);
+          font-size: 1.25rem;
+          font-weight: 800;
           color: var(--color-text);
-          margin-bottom: 4px;
-          letter-spacing: -0.01em;
+          letter-spacing: -0.03em;
         }
-        .footer-tagline {
-          font-size: 0.82rem;
-          color: var(--color-text-muted);
-          margin-bottom: 16px;
+        .footer-brand-tagline {
+          font-size: 0.85rem;
+          color: var(--color-primary);
+          font-weight: 700;
         }
         .footer-address {
-          font-size: 0.88rem;
+          font-size: 0.9rem;
+          color: var(--color-text-secondary);
           line-height: 1.7;
-          color: var(--color-text-secondary);
         }
-        .footer-contact-item {
+        .footer-section-heading {
+          font-family: var(--font-heading);
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: var(--color-text);
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          margin-bottom: 16px;
+        }
+        .footer-contact-list {
           display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 6px 0;
-          font-size: 0.88rem;
-          color: var(--color-text-secondary);
-          text-decoration: none;
-          transition: color 0.15s;
+          flex-direction: column;
+          gap: 10px;
         }
-        .footer-contact-item:hover { color: var(--color-primary); }
-        .footer-contact-icon { font-size: 1rem; width: 20px; text-align: center; }
-        .footer-whatsapp-btn {
+        .footer-contact-pill {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          margin-top: 12px;
-          padding: 8px 18px;
-          background: #FFFFFF;
-          border: 1px solid var(--color-border);
+          padding: 6px 14px;
+          background: rgba(255, 255, 255, 0.6);
+          border: 1px solid rgba(255, 255, 255, 0.85);
+          border-radius: var(--radius-full);
           color: var(--color-text);
-          border-radius: var(--radius-sm);
-          font-weight: 500;
-          font-size: 0.85rem;
+          font-size: 0.88rem;
+          font-weight: 600;
           text-decoration: none;
-          transition: all 0.15s ease;
+          transition: all 0.2s ease;
+          width: fit-content;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
         }
-        .footer-whatsapp-btn:hover {
-          border-color: #25D366;
-          color: #25D366;
+        .footer-contact-pill:hover {
+          background: rgba(255, 255, 255, 0.95);
+          border-color: rgba(16, 117, 56, 0.3);
+          color: var(--color-primary);
+          transform: translateX(4px);
         }
-        .footer-links a {
-          display: block;
-          padding: 5px 0;
+        .footer-nav-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .footer-nav-link {
+          font-size: 0.9rem;
+          font-weight: 600;
           color: var(--color-text-secondary);
           text-decoration: none;
-          font-size: 0.88rem;
-          transition: color 0.15s;
+          transition: all 0.2s ease;
+          width: fit-content;
         }
-        .footer-links a:hover { color: var(--color-primary); }
-        .footer-bottom {
-          border-top: 1px solid var(--color-border);
-          margin-top: 40px;
-          padding: 16px var(--container-padding);
+        .footer-nav-link:hover {
+          color: var(--color-primary);
+          transform: translateX(4px);
+        }
+        .footer-bottom-bar {
+          border-top: 1px solid rgba(16, 117, 56, 0.12);
+          padding-top: 20px;
           text-align: center;
-          font-size: 0.78rem;
+          font-size: 0.82rem;
+          font-weight: 600;
           color: var(--color-text-muted);
         }
+
         @media (max-width: 768px) {
-          .footer-inner { grid-template-columns: 1fr; gap: 32px; }
+          .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+          .footer-glass-capsule { padding: 32px 20px 20px; }
         }
       `}</style>
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <div className="footer-section">
-            <div className="footer-brand-name">AR Rahman Shopping</div>
-            <p className="footer-tagline">More Value in Every Visit</p>
-            <div className="footer-address">
-              <p>No. 28, Mudichur Road,</p>
-              <p>Near Barathi Nagar Bus Stop,</p>
-              <p>Old Perungalathur, Chennai - 63</p>
+      <footer className="site-footer-wrapper">
+        <div className="footer-glass-capsule">
+          <div className="footer-grid">
+            <div className="footer-brand-section">
+              <div className="footer-brand-title">AR Rahman Shopping</div>
+              <div className="footer-brand-tagline">More Value in Every Visit</div>
+              <div className="footer-address">
+                <p>No. 28, Mudichur Road, Near Barathi Nagar Bus Stop,</p>
+                <p>Old Perungalathur, Chennai - 63</p>
+              </div>
+            </div>
+
+            <div>
+              <div className="footer-section-heading">Contact & Ordering</div>
+              <div className="footer-contact-list">
+                <a href="tel:+916385119182" className="footer-contact-pill">
+                  <span>📞 63851 19182</span>
+                </a>
+                <a href="tel:+919094058494" className="footer-contact-pill">
+                  <span>📞 90940 58494</span>
+                </a>
+                <a href="tel:+918610241219" className="footer-contact-pill">
+                  <span>📞 86102 41219</span>
+                </a>
+                <a
+                  href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-contact-pill"
+                  style={{ background: 'rgba(37, 211, 102, 0.12)', color: '#166534', borderColor: 'rgba(37, 211, 102, 0.3)' }}
+                >
+                  <span>💬 Chat on WhatsApp</span>
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <div className="footer-section-heading">Navigation</div>
+              <div className="footer-nav-list">
+                <Link to="/" className="footer-nav-link">Home Catalog</Link>
+                <Link to="/cart" className="footer-nav-link">Shopping Cart</Link>
+                <Link to="/login" className="footer-nav-link">Customer Portal</Link>
+                <Link to="/admin" className="footer-nav-link">Admin Console</Link>
+              </div>
             </div>
           </div>
 
-          <div className="footer-section">
-            <h3>Contact</h3>
-            <a href="tel:+916385119182" className="footer-contact-item">
-              <span className="footer-contact-icon">📞</span>
-              63851 19182
-            </a>
-            <a href="tel:+919094058494" className="footer-contact-item">
-              <span className="footer-contact-icon">📞</span>
-              90940 58494
-            </a>
-            <a href="tel:+918610241219" className="footer-contact-item">
-              <span className="footer-contact-icon">📞</span>
-              86102 41219
-            </a>
-            <a
-              href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20a%20query."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-whatsapp-btn"
-            >
-              💬 WhatsApp Us
-            </a>
+          <div className="footer-bottom-bar">
+            © {new Date().getFullYear()} AR Rahman Shopping · Designed with Liquid Glassmorphism
           </div>
-
-          <div className="footer-section">
-            <h3>Quick Links</h3>
-            <div className="footer-links">
-              <Link to="/">Home</Link>
-              <Link to="/cart">My Cart</Link>
-              <Link to="/login">Sign In</Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          © {new Date().getFullYear()} AR Rahman Shopping · Chennai
         </div>
       </footer>
 
       <a
-        href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20a%20query."
+        href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
         target="_blank"
         rel="noopener noreferrer"
         className="whatsapp-fab"
-        aria-label="Chat on WhatsApp"
+        aria-label="WhatsApp Support"
       >
         💬
       </a>

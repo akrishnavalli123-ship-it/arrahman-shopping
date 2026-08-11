@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { supabase } from '../../lib/supabase';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -41,195 +42,186 @@ export default function Dashboard() {
   };
 
   const statCards = [
-    { label: 'Categories', value: stats.categories, icon: '📁', color: '#4facfe', link: '/admin/categories' },
-    { label: 'Products', value: stats.products, icon: '📦', color: '#43e97b', link: '/admin/products' },
-    { label: 'Total Orders', value: stats.orders, icon: '📋', color: '#f093fb', link: '/admin/orders' },
-    { label: 'Pending Orders', value: stats.pendingOrders, icon: '⏳', color: '#fccb90', link: '/admin/orders' },
+    { label: 'Total Categories', value: stats.categories, icon: '📁', color: 'rgba(56, 189, 248, 0.15)', link: '/admin/categories' },
+    { label: 'Active Products', value: stats.products, icon: '📦', color: 'rgba(16, 185, 129, 0.15)', link: '/admin/products' },
+    { label: 'Total Orders Placed', value: stats.orders, icon: '📋', color: 'rgba(245, 158, 11, 0.15)', link: '/admin/orders' },
+    { label: 'Pending Fulfillment', value: stats.pendingOrders, icon: '⏳', color: 'rgba(239, 68, 68, 0.15)', link: '/admin/orders' },
   ];
 
   return (
     <>
       <style>{`
-        .dashboard-title {
-          font-family: var(--font-heading);
-          font-size: 1.8rem;
-          font-weight: 800;
-          color: var(--color-text);
-          margin-bottom: 8px;
-        }
-        .dashboard-subtitle {
-          color: var(--color-text-secondary);
+        .admin-dash-header {
           margin-bottom: 32px;
         }
-        .stats-grid {
+        .dash-title {
+          font-size: 2rem;
+          font-weight: 800;
+          color: var(--color-text);
+          letter-spacing: -0.03em;
+        }
+        .stats-glass-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
           gap: 20px;
-          margin-bottom: 40px;
+          margin-bottom: 36px;
         }
-        .stat-card {
-          background: white;
-          border: 1px solid var(--color-border);
+        .stat-glass-card {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
           border-radius: var(--radius-lg);
           padding: 24px;
-          box-shadow: none;
           text-decoration: none;
           color: inherit;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-          position: relative;
+          box-shadow: 0 12px 30px rgba(18, 50, 30, 0.05), inset 0 1px 1.5px rgba(255, 255, 255, 1);
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           display: flex;
           flex-direction: column;
-          align-items: flex-start;
+          position: relative;
+          overflow: hidden;
         }
-        .stat-card:hover {
-          transform: translateY(-2px);
-          box-shadow: var(--shadow-sm);
+        .stat-glass-card:hover {
+          transform: translateY(-4px);
+          background: rgba(255, 255, 255, 0.88);
+          box-shadow: 0 20px 45px rgba(16, 117, 56, 0.15);
         }
-        .stat-card-icon {
-          font-size: 2rem;
-          margin-bottom: 16px;
+        .stat-icon-lens {
+          width: 48px; height: 48px;
+          border-radius: var(--radius-full);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.5rem;
+          margin-bottom: 14px;
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
         }
-        .stat-card-value {
+        .stat-val {
           font-family: var(--font-heading);
-          font-size: 2rem;
-          font-weight: 700;
+          font-size: 2.2rem;
+          font-weight: 800;
           color: var(--color-text);
           line-height: 1;
-          margin-bottom: 8px;
+          margin-bottom: 6px;
         }
-        .stat-card-label {
-          font-size: 0.9rem;
-          color: var(--color-text-secondary);
-          font-weight: 500;
-        }
-        .stat-card-accent {
-          display: none;
-        }
-        .recent-section {
-          background: white;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-lg);
-          padding: 24px;
-        }
-        .recent-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 20px;
-        }
-        .recent-title {
-          font-family: var(--font-heading);
-          font-size: 1.2rem;
+        .stat-lbl {
+          font-size: 0.82rem;
           font-weight: 700;
+          color: var(--color-text-muted);
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
         }
-        .recent-table {
+        .recent-glass-box {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-xl);
+          padding: 32px;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.04), inset 0 1.5px 2px rgba(255,255,255,1);
+        }
+        .recent-box-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 24px;
+        }
+        .glass-table {
           width: 100%;
           border-collapse: collapse;
         }
-        .recent-table th {
+        .glass-table th {
           text-align: left;
-          padding: 12px;
+          padding: 12px 16px;
           font-size: 0.8rem;
+          font-weight: 800;
           text-transform: uppercase;
-          letter-spacing: 0.5px;
+          letter-spacing: 0.05em;
           color: var(--color-text-muted);
-          border-bottom: 1px solid var(--color-border);
+          border-bottom: 1px solid rgba(16, 117, 56, 0.1);
+        }
+        .glass-table td {
+          padding: 16px;
+          border-bottom: 1px solid rgba(16, 117, 56, 0.06);
+          font-size: 0.92rem;
           font-weight: 600;
         }
-        .recent-table td {
-          padding: 14px 12px;
-          font-size: 0.9rem;
-          border-bottom: 1px solid var(--color-border);
-          color: var(--color-text);
+
+        @media (max-width: 1024px) {
+          .stats-glass-grid { grid-template-columns: repeat(2, 1fr); }
         }
-        .status-badge {
-          padding: 4px 12px;
-          border-radius: var(--radius-md);
-          font-size: 0.75rem;
-          font-weight: 600;
-          text-transform: capitalize;
-          display: inline-block;
-        }
-        .status-placed { background: #FEF3C7; color: #92400E; }
-        .status-confirmed { background: #DBEAFE; color: #1E40AF; }
-        .status-delivered { background: #D1FAE5; color: #065F46; }
-        .skeleton-row {
-          height: 20px;
-          background: var(--color-bg-alt);
-          border-radius: 4px;
-          animation: pulse 1.5s infinite;
-        }
-        @media (max-width: 900px) {
-          .stats-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (max-width: 500px) {
-          .stats-grid { grid-template-columns: 1fr; }
-          .recent-table { font-size: 0.8rem; }
+        @media (max-width: 600px) {
+          .stats-glass-grid { grid-template-columns: 1fr; }
         }
       `}</style>
 
       <div>
-        <h1 className="dashboard-title">Dashboard</h1>
-        <p className="dashboard-subtitle">Welcome back! Here's an overview of your store.</p>
+        <div className="admin-dash-header">
+          <h1 className="dash-title">Store Operations Dashboard</h1>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
+            Real-time retail overview, sales metrics, and catalog status.
+          </p>
+        </div>
 
-        {/* Stats Cards */}
-        <div className="stats-grid">
-          {statCards.map((stat, idx) => (
-            <Link to={stat.link} key={idx} className="stat-card">
-              <div className="stat-card-accent" style={{ background: stat.color }} />
-              <div className="stat-card-icon">{stat.icon}</div>
-              <div className="stat-card-value">
-                {loading ? <div className="skeleton-row" style={{ width: '60px', height: '36px' }} /> : stat.value}
+        <div className="stats-glass-grid">
+          {statCards.map((s, idx) => (
+            <Link to={s.link} key={idx} className="stat-glass-card">
+              <div className="stat-icon-lens" style={{ background: s.color }}>
+                {s.icon}
               </div>
-              <div className="stat-card-label">{stat.label}</div>
+              <div className="stat-val">{loading ? '...' : s.value}</div>
+              <div className="stat-lbl">{s.label}</div>
             </Link>
           ))}
         </div>
 
-        {/* Recent Orders */}
-        <div className="recent-section">
-          <div className="recent-header">
-            <h2 className="recent-title">Recent Orders</h2>
-            <Link to="/admin/orders" className="btn btn-sm btn-outline">View All</Link>
+        <div className="recent-glass-box">
+          <div className="recent-box-header">
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Recent Customer Orders</h2>
+            <Link to="/admin/orders" className="btn btn-outline btn-sm">
+              View All Orders →
+            </Link>
           </div>
 
           {loading ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {[1,2,3].map(i => <div key={i} className="skeleton-row" style={{ height: '40px' }} />)}
-            </div>
+            <LoadingSpinner />
           ) : recentOrders.length > 0 ? (
-            <table className="recent-table">
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Customer</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentOrders.map(order => (
-                  <tr key={order.id}>
-                    <td style={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                      {order.id.slice(0, 8).toUpperCase()}
-                    </td>
-                    <td>{order.profiles?.name || 'Unknown'}</td>
-                    <td style={{ fontWeight: 600 }}>₹{Number(order.total).toFixed(2)}</td>
-                    <td>
-                      <span className={`status-badge status-${order.status}`}>{order.status}</span>
-                    </td>
-                    <td style={{ color: 'var(--color-text-light)' }}>
-                      {new Date(order.created_at).toLocaleDateString()}
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="glass-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer Name</th>
+                    <th>Order Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {recentOrders.map(o => (
+                    <tr key={o.id}>
+                      <td style={{ fontFamily: 'monospace', color: 'var(--color-primary)' }}>
+                        #{o.id.slice(0, 8).toUpperCase()}
+                      </td>
+                      <td>{o.profiles?.name || 'Walk-in Customer'}</td>
+                      <td className="price">₹{Number(o.total).toFixed(2)}</td>
+                      <td>
+                        <span className={`badge ${o.status === 'delivered' ? 'badge-success' : o.status === 'confirmed' ? 'badge-accent' : 'badge-warning'}`}>
+                          {o.status.toUpperCase()}
+                        </span>
+                      </td>
+                      <td style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                        {new Date(o.created_at).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <p style={{ color: 'var(--color-text-light)', textAlign: 'center', padding: '24px' }}>
-              No orders yet. They'll appear here once customers start ordering.
-            </p>
+            <div style={{ textAlign: 'center', padding: '32px', color: 'var(--color-text-muted)' }}>
+              No orders placed yet. Customer orders will appear here automatically.
+            </div>
           )}
         </div>
       </div>

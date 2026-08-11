@@ -80,162 +80,182 @@ export default function Login() {
   return (
     <>
       <style>{`
-        .login-page {
-          padding-top: var(--header-height);
+        .login-view {
           min-height: 100vh;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: var(--color-bg);
-          padding: calc(var(--header-height) + 20px) 20px 40px;
+          padding: calc(var(--header-height) + 32px) 20px 48px;
+          position: relative;
         }
-        .login-card {
+        .login-glass-card {
           width: 100%;
-          max-width: 400px;
-          animation: fadeInUp 0.4s ease;
+          max-width: 440px;
+          background: rgba(255, 255, 255, 0.72);
+          backdrop-filter: var(--glass-blur-heavy);
+          -webkit-backdrop-filter: var(--glass-blur-heavy);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: var(--radius-xl);
+          padding: 40px 36px;
+          box-shadow: 0 30px 70px -10px rgba(16, 117, 56, 0.18), inset 0 2px 2px rgba(255, 255, 255, 1);
+          animation: scaleUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+          position: relative;
+          overflow: hidden;
         }
-        .login-header {
+        .login-glass-card::before {
+          content: '';
+          position: absolute;
+          top: -60px; right: -60px;
+          width: 200px; height: 200px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(212, 144, 28, 0.25) 0%, transparent 70%);
+          filter: blur(30px);
+          pointer-events: none;
+        }
+        .login-header-zone {
           text-align: center;
-          margin-bottom: 32px;
+          margin-bottom: 28px;
+          position: relative;
+          z-index: 2;
         }
-        .login-logo {
-          width: 44px; height: 44px;
-          border-radius: 10px;
-          background: var(--color-primary);
+        .login-lens-avatar {
+          width: 54px; height: 54px;
+          border-radius: var(--radius-full);
+          background: var(--grad-primary);
+          border: 2px solid rgba(255, 255, 255, 0.85);
+          box-shadow: 0 8px 20px rgba(16, 117, 56, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.8);
           display: flex;
           align-items: center;
           justify-content: center;
-          margin: 0 auto 16px;
-        }
-        .login-logo span {
+          margin: 0 auto 14px;
+          color: white;
+          font-family: var(--font-heading);
           font-weight: 800;
-          font-size: 0.9rem;
-          color: #FFFFFF;
+          font-size: 1.2rem;
         }
-        .login-header h1 {
-          font-size: 1.4rem;
+        .login-title {
+          font-size: 1.6rem;
+          font-weight: 800;
+          color: var(--color-text);
+          letter-spacing: -0.03em;
+        }
+        .login-subtitle {
+          font-size: 0.88rem;
+          color: var(--color-text-secondary);
+          margin-top: 4px;
+        }
+        
+        /* 3D Glass Tab Switcher (matches reference image) */
+        .glass-tab-dock {
+          display: flex;
+          background: rgba(255, 255, 255, 0.55);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-full);
+          padding: 4px;
+          margin-bottom: 28px;
+          box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+          position: relative;
+        }
+        .glass-tab-btn {
+          flex: 1;
+          padding: 9px;
+          border: none;
+          background: transparent;
+          font-weight: 700;
+          font-size: 0.88rem;
+          cursor: pointer;
+          color: var(--color-text-secondary);
+          border-radius: var(--radius-full);
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          font-family: var(--font-heading);
+        }
+        .glass-tab-btn.active {
+          color: #FFFFFF;
+          background: var(--grad-primary);
+          box-shadow: 0 4px 15px rgba(16, 117, 56, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+        }
+        .login-form-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .form-group-glass {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .form-group-glass label {
+          font-size: 0.85rem;
           font-weight: 700;
           color: var(--color-text);
-          margin-bottom: 4px;
-          letter-spacing: -0.02em;
         }
-        .login-header p {
-          font-size: 0.88rem;
-          color: var(--color-text-muted);
-        }
-        .login-tabs {
-          display: flex;
-          border-bottom: 1px solid var(--color-border);
-          margin-bottom: 24px;
-        }
-        .login-tab {
-          flex: 1;
-          padding: 10px;
-          border: none;
-          background: none;
-          font-weight: 500;
-          font-size: 0.9rem;
-          cursor: pointer;
-          color: var(--color-text-muted);
-          border-bottom: 2px solid transparent;
-          margin-bottom: -1px;
-          transition: all 0.15s ease;
-          font-family: var(--font-body);
-        }
-        .login-tab.active {
-          color: var(--color-primary);
-          border-bottom-color: var(--color-primary);
-        }
-        .login-form { display: flex; flex-direction: column; gap: 16px; }
-        .login-form .form-group { margin-bottom: 0; }
-        .login-error {
-          padding: 10px 14px;
-          background: #FEF2F2;
-          border: 1px solid #FECACA;
-          border-radius: var(--radius-sm);
-          color: var(--color-danger);
-          font-size: 0.85rem;
-        }
-        .login-success {
-          padding: 10px 14px;
-          background: var(--color-primary-light);
-          border: 1px solid #BBF7D0;
-          border-radius: var(--radius-sm);
-          color: var(--color-primary);
-          font-size: 0.85rem;
-        }
-        .login-submit {
-          padding: 12px;
-          font-size: 0.95rem;
-          margin-top: 8px;
-        }
-        .login-footer {
+        .login-footer-nav {
           text-align: center;
           margin-top: 24px;
-          font-size: 0.85rem;
+          font-size: 0.88rem;
+          font-weight: 600;
           color: var(--color-text-muted);
         }
-        .login-footer a {
-          color: var(--color-text-secondary);
-          text-decoration: none;
-          transition: color 0.15s;
+        .login-footer-nav a {
+          color: var(--color-primary);
         }
-        .login-footer a:hover { color: var(--color-primary); }
       `}</style>
 
-      <div className="login-page">
-        <div className="login-card">
-          <div className="login-header">
-            <div className="login-logo"><span>AR</span></div>
-            <h1>Welcome back</h1>
-            <p>Sign in to your account</p>
+      <div className="login-view">
+        <div className="login-glass-card">
+          <div className="login-header-zone">
+            <div className="login-lens-avatar">AR</div>
+            <h1 className="login-title">{isSignUp ? 'Join AR Rahman' : 'Welcome Back'}</h1>
+            <p className="login-subtitle">
+              {isSignUp ? 'Create your store account in seconds' : 'Sign in to access your orders and profile'}
+            </p>
           </div>
 
-          <div className="login-tabs">
+          <div className="glass-tab-dock">
             <button
-              className={`login-tab ${!isSignUp ? 'active' : ''}`}
+              className={`glass-tab-btn ${!isSignUp ? 'active' : ''}`}
               onClick={() => { setIsSignUp(false); setError(''); setSuccess(''); }}
             >
               Sign In
             </button>
             <button
-              className={`login-tab ${isSignUp ? 'active' : ''}`}
+              className={`glass-tab-btn ${isSignUp ? 'active' : ''}`}
               onClick={() => { setIsSignUp(true); setError(''); setSuccess(''); }}
             >
               Create Account
             </button>
           </div>
 
-          {error && <div className="login-error">{error}</div>}
-          {success && <div className="login-success">{success}</div>}
+          {error && <div className="badge badge-danger" style={{ width: '100%', padding: '10px 14px', marginBottom: '16px', borderRadius: 'var(--radius-md)' }}>⚠️ {error}</div>}
+          {success && <div className="badge badge-success" style={{ width: '100%', padding: '10px 14px', marginBottom: '16px', borderRadius: 'var(--radius-md)' }}>✓ {success}</div>}
 
-          <form className="login-form" onSubmit={handleSubmit}>
+          <form className="login-form-stack" onSubmit={handleSubmit}>
             {isSignUp && (
               <>
-                <div className="form-group">
-                  <label className="form-label">Full Name</label>
+                <div className="form-group-glass">
+                  <label>Full Name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Your full name"
+                    placeholder="Enter your name"
                     required
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Phone</label>
+                <div className="form-group-glass">
+                  <label>Phone Number</label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="98765 43210"
+                    placeholder="e.g. 98765 43210"
                   />
                 </div>
               </>
             )}
 
-            <div className="form-group">
-              <label className="form-label">Email</label>
+            <div className="form-group-glass">
+              <label>Email Address</label>
               <input
                 type="email"
                 value={email}
@@ -245,13 +265,13 @@ export default function Login() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Password</label>
+            <div className="form-group-glass">
+              <label>Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={isSignUp ? 'Create a password' : 'Enter password'}
+                placeholder={isSignUp ? 'Create a secure password' : 'Enter your password'}
                 required
                 minLength={6}
               />
@@ -259,18 +279,19 @@ export default function Login() {
 
             <button
               type="submit"
-              className="btn btn-primary btn-block login-submit"
+              className="btn btn-primary btn-lg btn-block"
               disabled={loading}
+              style={{ marginTop: '8px' }}
             >
               {loading
                 ? (isSignUp ? 'Creating Account...' : 'Signing In...')
-                : (isSignUp ? 'Create Account' : 'Sign In')
+                : (isSignUp ? '✨ Create Account' : '🚀 Sign In')
               }
             </button>
           </form>
 
-          <div className="login-footer">
-            <Link to="/">← Back to store</Link>
+          <div className="login-footer-nav">
+            <Link to="/">← Back to Storefront</Link>
           </div>
         </div>
       </div>

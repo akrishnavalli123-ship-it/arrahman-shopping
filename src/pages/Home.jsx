@@ -32,44 +32,49 @@ export default function Home() {
     <>
       <style>{`
         .home-page {
-          padding-top: var(--header-height);
           min-height: 100vh;
+          position: relative;
         }
         .categories-section {
-          padding: 64px 0 80px;
-          background: var(--color-bg-alt);
+          padding: 40px 0 80px;
+          position: relative;
         }
-        .section-header {
-          margin-bottom: 40px;
+        .section-header-capsule {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 36px;
+          background: rgba(255, 255, 255, 0.5);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.8);
+          padding: 20px 28px;
+          border-radius: var(--radius-lg);
+          box-shadow: 0 10px 30px rgba(0,0,0,0.03), inset 0 1px 1.5px rgba(255,255,255,1);
         }
         .section-title {
-          font-size: 1.6rem;
-          font-weight: 700;
+          font-size: 1.8rem;
+          font-weight: 800;
           color: var(--color-text);
-          letter-spacing: -0.02em;
-          margin-bottom: 6px;
+          letter-spacing: -0.03em;
         }
         .section-subtitle {
-          color: var(--color-text-muted);
-          font-size: 0.92rem;
+          color: var(--color-text-secondary);
+          font-size: 0.9rem;
+          font-weight: 500;
         }
         .categories-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
+          gap: 20px;
         }
-        .categories-loading {
-          display: flex;
-          justify-content: center;
-          padding: 60px 0;
-        }
-        @media (max-width: 900px) {
+
+        @media (max-width: 960px) {
           .categories-grid { grid-template-columns: repeat(3, 1fr); }
         }
-        @media (max-width: 600px) {
-          .categories-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-          .categories-section { padding: 40px 0 56px; }
-          .section-title { font-size: 1.3rem; }
+        @media (max-width: 640px) {
+          .categories-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+          .section-header-capsule { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 20px; }
+          .section-title { font-size: 1.4rem; }
         }
       `}</style>
 
@@ -78,15 +83,18 @@ export default function Home() {
 
         <section id="categories" className="categories-section">
           <div className="container">
-            <div className="section-header">
-              <h2 className="section-title">Shop by Category</h2>
-              <p className="section-subtitle">Browse our collection</p>
+            <div className="section-header-capsule">
+              <div>
+                <h2 className="section-title">Shop by Category</h2>
+                <p className="section-subtitle">Select a category to view all available products</p>
+              </div>
+              <span className="badge badge-accent" style={{ padding: '6px 16px', fontSize: '0.82rem' }}>
+                ⭐ All In-Store Items
+              </span>
             </div>
 
             {loading ? (
-              <div className="categories-loading">
-                <LoadingSpinner />
-              </div>
+              <LoadingSpinner />
             ) : categories.length > 0 ? (
               <div className="categories-grid">
                 {categories.map(category => (
@@ -94,10 +102,10 @@ export default function Home() {
                 ))}
               </div>
             ) : (
-              <div className="empty-state">
+              <div className="glass-panel empty-state">
                 <span className="empty-state-icon">📦</span>
-                <h3>No categories yet</h3>
-                <p>Check back soon for new products!</p>
+                <h3>No Categories Found</h3>
+                <p>Categories will appear here once configured in the admin console.</p>
               </div>
             )}
           </div>

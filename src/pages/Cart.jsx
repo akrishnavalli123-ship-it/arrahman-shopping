@@ -16,7 +16,6 @@ export default function Cart() {
 
     setPlacingOrder(true);
     try {
-      // Build order items from cart
       const orderItems = cartItems.map(item => ({
         product_id: item.product_id,
         name: item.products?.name || 'Unknown',
@@ -27,7 +26,6 @@ export default function Cart() {
 
       const total = getCartTotal();
 
-      // Create order
       const { data: order, error } = await supabase
         .from('orders')
         .insert({
@@ -41,10 +39,7 @@ export default function Cart() {
 
       if (error) throw error;
 
-      // Clear cart
       await clearCart();
-
-      // Navigate to success page
       navigate(`/order-success/${order.id}`);
     } catch (err) {
       console.error('Error placing order:', err);
@@ -61,337 +56,245 @@ export default function Cart() {
   return (
     <>
       <style>{`
-        .cart-page {
-          padding-top: var(--header-height);
+        .cart-view {
+          padding-top: calc(var(--header-height) + 16px);
           min-height: 100vh;
-          background: var(--color-bg);
         }
-        .cart-header {
-          background: var(--color-bg);
-          padding: 40px 0 20px;
+        .cart-header-glass {
+          background: rgba(255, 255, 255, 0.65);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-xl);
+          padding: 28px 36px;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          box-shadow: 0 15px 35px rgba(0,0,0,0.03), inset 0 1.5px 2px rgba(255,255,255,1);
         }
         .cart-title {
-          font-family: var(--font-heading);
-          font-size: 2.5rem;
+          font-size: 1.8rem;
           font-weight: 800;
           color: var(--color-text);
-          letter-spacing: -0.02em;
+          letter-spacing: -0.03em;
         }
-        .cart-count {
-          color: var(--color-text-secondary);
-          font-size: 1.05rem;
-          margin-top: 8px;
-        }
-        .cart-layout {
+        .cart-grid-layout {
           display: grid;
-          grid-template-columns: 1fr 400px;
-          gap: 48px;
-          padding: 32px 0 80px;
+          grid-template-columns: 1fr 380px;
+          gap: 32px;
+          align-items: start;
         }
-        .cart-items { display: flex; flex-direction: column; gap: 24px; }
-        .cart-item {
-          background: var(--color-bg);
-          border-radius: var(--radius-lg);
-          padding: 24px;
+        .cart-items-stack {
           display: flex;
-          gap: 24px;
-          border: 1px solid var(--color-border);
-          transition: border-color var(--transition-base);
+          flex-direction: column;
+          gap: 16px;
         }
-        .cart-item:hover { border-color: #d1d1d1; }
-        .cart-item-image {
-          width: 120px;
-          height: 120px;
+        .cart-item-glass {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-lg);
+          padding: 20px;
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          box-shadow: 0 10px 25px rgba(18, 50, 30, 0.05), inset 0 1px 1.5px rgba(255, 255, 255, 1);
+          transition: all 0.25s ease;
+        }
+        .cart-item-glass:hover {
+          background: rgba(255, 255, 255, 0.88);
+          transform: translateY(-2px);
+          box-shadow: 0 15px 35px rgba(18, 50, 30, 0.1);
+        }
+        .cart-item-lens-img {
+          width: 84px; height: 84px;
           border-radius: var(--radius-md);
+          background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(240,246,242,0.5));
+          border: 1px solid rgba(255, 255, 255, 0.9);
           overflow: hidden;
           flex-shrink: 0;
-          background: var(--color-bg-alt);
-        }
-        .cart-item-image img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        .cart-item-placeholder {
-          width: 100%;
-          height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 2.5rem;
-          background: var(--color-bg-alt);
         }
-        .cart-item-info {
+        .cart-item-lens-img img {
+          width: 100%; height: 100%;
+          object-fit: cover;
+        }
+        .cart-item-details {
           flex: 1;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
         }
         .cart-item-name {
           font-family: var(--font-heading);
           font-weight: 700;
-          font-size: 1.25rem;
+          font-size: 1.05rem;
           color: var(--color-text);
-          margin-bottom: 8px;
+          margin-bottom: 4px;
         }
-        .cart-item-name a {
-          text-decoration: none;
-          color: inherit;
-          transition: color var(--transition-base);
-        }
-        .cart-item-name a:hover { color: var(--color-primary); }
-        .cart-item-price {
-          font-family: var(--font-heading);
-          font-weight: 700;
+        .cart-item-unit-price {
+          font-size: 0.88rem;
           color: var(--color-text-secondary);
-          font-size: 1.1rem;
+          margin-bottom: 12px;
         }
-        .cart-item-controls {
+        .cart-item-actions {
           display: flex;
           align-items: center;
-          gap: 20px;
-          margin-top: 12px;
+          gap: 16px;
         }
-        .cart-qty-controls {
-          display: flex;
-          align-items: center;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-sm);
-          overflow: hidden;
-          background: var(--color-bg);
-        }
-        .cart-qty-btn {
-          width: 32px; height: 32px;
-          background: transparent;
-          border: none;
-          color: var(--color-text);
-          font-size: 1rem;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: background var(--transition-base);
-        }
-        .cart-qty-btn:hover { background: var(--color-bg-alt); }
-        .cart-qty-value {
-          width: 40px;
-          text-align: center;
-          font-weight: 600;
-          font-size: 0.95rem;
-          color: var(--color-text);
-        }
-        .cart-remove-btn {
-          background: none;
-          border: none;
-          color: #d32f2f;
-          font-size: 0.9rem;
-          cursor: pointer;
-          font-weight: 500;
-          transition: color var(--transition-base);
-          padding: 0;
-        }
-        .cart-remove-btn:hover { color: #b71c1c; }
-        .cart-item-subtotal {
-          text-align: right;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          gap: 8px;
-          min-width: 100px;
-        }
-        .cart-item-subtotal-label {
-          font-size: 0.8rem;
-          color: var(--color-text-muted);
-        }
-        .cart-item-subtotal-value {
-          font-family: var(--font-heading);
-          font-weight: 800;
-          font-size: 1.35rem;
-          color: var(--color-text);
-        }
-        /* Summary Card */
-        .cart-summary {
+        .cart-summary-glass {
+          background: rgba(255, 255, 255, 0.75);
+          backdrop-filter: var(--glass-blur-heavy);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: var(--radius-xl);
+          padding: 32px;
+          box-shadow: 0 25px 60px -10px rgba(16, 117, 56, 0.15), inset 0 2px 2px rgba(255, 255, 255, 1);
           position: sticky;
           top: calc(var(--header-height) + 32px);
-          background: var(--color-bg);
-          border-radius: var(--radius-lg);
-          padding: 32px;
-          border: 1px solid var(--color-border);
-          height: fit-content;
         }
-        .cart-summary h3 {
-          font-family: var(--font-heading);
-          font-size: 1.35rem;
-          font-weight: 800;
-          margin-bottom: 24px;
-          color: var(--color-text);
-          letter-spacing: -0.02em;
-        }
-        .cart-summary-row {
+        .summary-row {
           display: flex;
           justify-content: space-between;
-          padding: 12px 0;
-          font-size: 1rem;
+          padding: 10px 0;
+          font-size: 0.95rem;
           color: var(--color-text-secondary);
         }
-        .cart-summary-total {
+        .summary-total {
           display: flex;
           justify-content: space-between;
-          padding: 20px 0 0;
+          padding: 18px 0;
+          border-top: 1px solid rgba(16, 117, 56, 0.15);
           margin-top: 12px;
-          border-top: 1px solid var(--color-border);
           font-family: var(--font-heading);
           font-weight: 800;
-          font-size: 1.5rem;
+          font-size: 1.4rem;
           color: var(--color-text);
         }
-        .cart-summary-total span:last-child {
-          color: var(--color-primary);
-        }
-        .cart-place-order {
-          margin-top: 24px;
-          padding: 18px;
-          font-size: 1.1rem;
-          font-weight: 700;
-          background: var(--color-primary);
-          color: white;
-          border: none;
-          border-radius: var(--radius-md);
-          width: 100%;
+        .btn-remove-glass {
+          background: none;
+          color: var(--color-danger);
+          font-size: 0.82rem;
+          font-weight: 600;
           cursor: pointer;
-          transition: background var(--transition-base);
+          padding: 4px 8px;
+          border-radius: var(--radius-sm);
+          transition: background 0.15s;
         }
-        .cart-place-order:hover { background: var(--color-primary-hover); }
-        .cart-empty {
-          text-align: center;
-          padding: 100px 20px;
-          grid-column: 1 / -1;
-          background: var(--color-bg);
+        .btn-remove-glass:hover {
+          background: rgba(220, 38, 38, 0.08);
         }
-        .cart-empty-icon { font-size: 4rem; margin-bottom: 24px; display: block; }
-        .cart-empty h3 {
-          font-family: var(--font-heading);
-          font-size: 2rem;
-          font-weight: 800;
-          margin-bottom: 12px;
-          color: var(--color-text);
-          letter-spacing: -0.02em;
-        }
-        .cart-empty p {
-          color: var(--color-text-secondary);
-          margin-bottom: 32px;
-          font-size: 1.1rem;
-        }
+
         @media (max-width: 900px) {
-          .cart-layout { grid-template-columns: 1fr; gap: 32px; }
-          .cart-summary { position: static; }
-        }
-        @media (max-width: 600px) {
-          .cart-item { flex-wrap: wrap; gap: 16px; padding: 16px; }
-          .cart-item-image { width: 100px; height: 100px; }
-          .cart-item-subtotal {
-            width: 100%;
-            text-align: left;
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            padding-top: 16px;
-            border-top: 1px solid var(--color-border);
-          }
+          .cart-grid-layout { grid-template-columns: 1fr; }
+          .cart-summary-glass { position: static; }
         }
       `}</style>
 
-      <div className="cart-page">
-        <div className="cart-header">
-          <div className="container">
-            <h1 className="cart-title">🛒 Your Cart</h1>
-            <p className="cart-count">
-              {cartCount} item{cartCount !== 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
-
+      <div className="cart-view">
         <div className="container">
+          <div className="cart-header-glass">
+            <div>
+              <h1 className="cart-title">🛒 Your Shopping Cart</h1>
+              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', fontWeight: 600 }}>
+                {cartCount} item{cartCount !== 1 ? 's' : ''} in your cart
+              </p>
+            </div>
+            {cartItems.length > 0 && (
+              <span className="badge badge-success">✓ Ready for Checkout</span>
+            )}
+          </div>
+
           {cartItems.length > 0 ? (
-            <div className="cart-layout">
-              <div className="cart-items">
+            <div className="cart-grid-layout">
+              <div className="cart-items-stack">
                 {cartItems.map((item) => {
                   const product = item.products;
                   const subtotal = (product?.price || 0) * item.quantity;
 
                   return (
-                    <div key={item.product_id} className="cart-item">
-                      <div className="cart-item-image">
+                    <div key={item.product_id} className="cart-item-glass">
+                      <div className="cart-item-lens-img">
                         {product?.image_url ? (
-                          <img src={product.image_url} alt={product.name} />
+                          <img src={product.image_url} alt="" />
                         ) : (
-                          <div className="cart-item-placeholder">📦</div>
+                          <span style={{ fontSize: '2rem' }}>📦</span>
                         )}
                       </div>
 
-                      <div className="cart-item-info">
-                        <div>
-                          <div className="cart-item-name">
-                            <Link to={`/product/${item.product_id}`}>{product?.name || 'Unknown Product'}</Link>
-                          </div>
-                          <div className="cart-item-price">₹{Number(product?.price || 0).toFixed(2)}</div>
+                      <div className="cart-item-details">
+                        <Link to={`/product/${item.product_id}`} className="cart-item-name">
+                          {product?.name || 'Product'}
+                        </Link>
+                        <div className="cart-item-unit-price">
+                          ₹{Number(product?.price || 0).toFixed(2)} each
                         </div>
-                        <div className="cart-item-controls">
-                          <div className="cart-qty-controls">
-                            <button className="cart-qty-btn" onClick={() => updateQuantity(item.product_id, item.quantity - 1)}>−</button>
-                            <span className="cart-qty-value">{item.quantity}</span>
-                            <button className="cart-qty-btn" onClick={() => updateQuantity(item.product_id, item.quantity + 1)}>+</button>
+                        <div className="cart-item-actions">
+                          <div className="qty-pill-controls" style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
+                            <button
+                              className="qty-glass-btn"
+                              onClick={() => updateQuantity(item.product_id, item.quantity - 1)}
+                            >
+                              −
+                            </button>
+                            <span className="qty-value-label">{item.quantity}</span>
+                            <button
+                              className="qty-glass-btn"
+                              onClick={() => updateQuantity(item.product_id, item.quantity + 1)}
+                            >
+                              +
+                            </button>
                           </div>
-                          <button className="cart-remove-btn" onClick={() => removeFromCart(item.product_id)}>🗑️ Remove</button>
+                          <button className="btn-remove-glass" onClick={() => removeFromCart(item.product_id)}>
+                            🗑️ Remove
+                          </button>
                         </div>
                       </div>
 
-                      <div className="cart-item-subtotal">
-                        <span className="cart-item-subtotal-label">Subtotal</span>
-                        <span className="cart-item-subtotal-value">₹{subtotal.toFixed(2)}</span>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Subtotal</div>
+                        <div className="price" style={{ fontSize: '1.25rem' }}>₹{subtotal.toFixed(2)}</div>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="cart-summary">
-                <h3>Order Summary</h3>
-                <div className="cart-summary-row">
-                  <span>Items ({cartCount})</span>
-                  <span>₹{getCartTotal().toFixed(2)}</span>
+              <div className="cart-summary-glass">
+                <h3 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '20px' }}>Order Summary</h3>
+                <div className="summary-row">
+                  <span>Items Total ({cartCount})</span>
+                  <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>₹{getCartTotal().toFixed(2)}</span>
                 </div>
-                <div className="cart-summary-row">
-                  <span>Delivery</span>
-                  <span style={{ color: 'var(--color-success)', fontWeight: 600 }}>FREE</span>
+                <div className="summary-row">
+                  <span>Estimated Delivery</span>
+                  <span className="badge badge-success">FREE</span>
                 </div>
-                <div className="cart-summary-total">
-                  <span>Total</span>
-                  <span>₹{getCartTotal().toFixed(2)}</span>
+                <div className="summary-total">
+                  <span>Grand Total</span>
+                  <span className="price">₹{getCartTotal().toFixed(2)}</span>
                 </div>
+
                 <button
-                  className="btn btn-primary btn-block cart-place-order"
+                  className="btn btn-primary btn-lg btn-block"
                   onClick={handlePlaceOrder}
                   disabled={placingOrder}
+                  style={{ marginTop: '16px' }}
                 >
-                  {placingOrder ? 'Placing Order...' : '🛍️ Place Order'}
+                  {placingOrder ? 'Processing...' : '⚡ Place Store Order'}
                 </button>
-                <p style={{
-                  textAlign: 'center',
-                  fontSize: '0.8rem',
-                  color: 'var(--color-text-muted)',
-                  marginTop: '12px',
-                }}>
-                  Pay at the store or on delivery
+
+                <p style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '14px', fontWeight: 500 }}>
+                  🔒 Secure Order · Pay in Store or on Delivery
                 </p>
               </div>
             </div>
           ) : (
-            <div className="cart-empty">
-              <span className="cart-empty-icon">🛒</span>
+            <div className="glass-panel empty-state">
+              <span className="empty-state-icon">🛒</span>
               <h3>Your cart is empty</h3>
-              <p>Looks like you haven't added anything to your cart yet.</p>
-              <Link to="/" className="btn btn-primary">Start Shopping</Link>
+              <p>Add some fresh products from our catalog to get started.</p>
+              <Link to="/" className="btn btn-primary" style={{ marginTop: '20px' }}>
+                🛍️ Browse Catalog
+              </Link>
             </div>
           )}
         </div>

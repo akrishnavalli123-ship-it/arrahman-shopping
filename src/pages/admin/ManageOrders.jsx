@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageOrders() {
   const [orders, setOrders] = useState([]);
@@ -14,6 +15,7 @@ export default function ManageOrders() {
 
   const fetchOrders = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('orders')
         .select('*, profiles(name, phone)')
@@ -49,209 +51,117 @@ export default function ManageOrders() {
     ? orders
     : orders.filter(o => o.status === filterStatus);
 
-  const statusStyles = {
-    placed: { bg: '#FEF3C7', color: '#92400E', label: 'Placed' },
-    confirmed: { bg: '#DBEAFE', color: '#1E40AF', label: 'Confirmed' },
-    delivered: { bg: '#D1FAE5', color: '#065F46', label: 'Delivered' },
-  };
-
   return (
     <>
       <style>{`
-        .manage-header {
+        .admin-orders-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 24px;
+          margin-bottom: 28px;
           flex-wrap: wrap;
           gap: 16px;
         }
-        .manage-title {
-          font-family: var(--font-heading);
-          font-size: 1.6rem;
-          font-weight: 800;
-          color: var(--color-text);
+        .orders-stack-list {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
         }
-        .orders-list { display: flex; flex-direction: column; gap: 16px; }
-        .order-card {
-          background: white;
+        .order-glass-card {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
           border-radius: var(--radius-lg);
-          border: 1px solid var(--color-border);
           overflow: hidden;
-          transition: border-color 0.2s;
+          box-shadow: 0 10px 25px rgba(18, 50, 30, 0.05), inset 0 1px 1.5px rgba(255, 255, 255, 1);
+          transition: all 0.25s ease;
         }
-        .order-card:hover { border-color: var(--color-text-muted); }
-        .order-card-header {
+        .order-glass-card:hover {
+          box-shadow: 0 15px 35px rgba(16, 117, 56, 0.12);
+        }
+        .order-card-header-bar {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 18px 20px;
+          padding: 20px 24px;
           cursor: pointer;
-          gap: 16px;
           flex-wrap: wrap;
+          gap: 16px;
         }
-        .order-id {
-          font-family: monospace;
-          font-size: 0.85rem;
-          background: var(--color-bg-alt);
-          padding: 4px 10px;
-          border-radius: var(--radius-xs);
-          color: var(--color-text-secondary);
-          border: 1px solid var(--color-border);
+        .order-customer-block {
+          display: flex;
+          flex-direction: column;
         }
-        .order-customer {
-          font-weight: 600;
-          font-size: 0.95rem;
+        .order-customer-name {
+          font-weight: 800;
+          font-size: 1.05rem;
           color: var(--color-text);
         }
         .order-customer-phone {
-          font-size: 0.8rem;
+          font-size: 0.82rem;
           color: var(--color-text-secondary);
         }
-        .order-total {
-          font-family: var(--font-heading);
-          font-weight: 700;
-          font-size: 1.1rem;
-          color: var(--color-text);
-        }
-        .order-date {
-          font-size: 0.8rem;
-          color: var(--color-text-muted);
-        }
-        .order-status-badge {
-          padding: 5px 14px;
-          border-radius: 50px;
-          font-size: 0.78rem;
-          font-weight: 600;
-          text-transform: capitalize;
-        }
-        .order-status-select {
-          padding: 6px 12px;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-sm);
-          font-size: 0.85rem;
-          cursor: pointer;
-          width: auto;
-          background: white;
-        }
-        .order-expand-icon {
-          font-size: 0.8rem;
-          color: var(--color-text-muted);
-          transition: transform 0.2s;
-        }
-        .order-expand-icon.expanded { transform: rotate(180deg); }
-        .order-details {
-          padding: 0 20px 20px;
-          border-top: 1px solid var(--color-border);
-          animation: fadeIn 0.2s ease;
-        }
-        .order-items-table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 16px;
-        }
-        .order-items-table th {
-          text-align: left;
-          padding: 8px 10px;
-          font-size: 0.75rem;
-          text-transform: uppercase;
-          color: var(--color-text-muted);
-          border-bottom: 1px solid var(--color-border);
-        }
-        .order-items-table td {
-          padding: 10px;
-          font-size: 0.9rem;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .order-items-total {
-          display: flex;
-          justify-content: flex-end;
-          padding: 12px 10px;
-          font-weight: 700;
-          font-size: 1.05rem;
-          color: var(--color-text);
-          font-family: var(--font-heading);
-        }
-        .order-item-image {
-          width: 40px; height: 40px;
-          border-radius: var(--radius-xs);
-          object-fit: cover;
-          background: var(--color-bg-alt);
-          border: 1px solid var(--color-border);
-        }
-        .filter-pills {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .filter-pill {
-          padding: 6px 16px;
-          border-radius: 50px;
-          border: 1px solid var(--color-border);
-          background: white;
-          font-size: 0.85rem;
-          cursor: pointer;
-          transition: all 0.2s;
-          font-family: var(--font-body);
-          color: var(--color-text);
-        }
-        .filter-pill.active {
-          background: var(--color-primary-light);
-          color: var(--color-primary);
-          border-color: var(--color-primary);
-          font-weight: 600;
-        }
-        .filter-pill:hover:not(.active) { border-color: var(--color-primary); }
-        @media (max-width: 600px) {
-          .order-card-header { flex-direction: column; align-items: flex-start; }
+        .order-expanded-details {
+          padding: 0 24px 24px;
+          border-top: 1px solid rgba(16, 117, 56, 0.08);
+          background: rgba(255, 255, 255, 0.4);
         }
       `}</style>
 
       <div>
-        <div className="manage-header">
-          <h1 className="manage-title">📋 Manage Orders</h1>
-          <div className="filter-pills">
-            {['all', 'placed', 'confirmed', 'delivered'].map(status => (
+        <div className="admin-orders-header">
+          <div>
+            <h1 className="admin-page-title">📋 Store Orders</h1>
+            <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+              Track customer orders, review cart items, and update fulfillment status.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {['all', 'placed', 'confirmed', 'delivered'].map(st => (
               <button
-                key={status}
-                className={`filter-pill ${filterStatus === status ? 'active' : ''}`}
-                onClick={() => setFilterStatus(status)}
+                key={st}
+                className={`btn btn-sm ${filterStatus === st ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setFilterStatus(st)}
               >
-                {status === 'all' ? `All (${orders.length})` : `${status.charAt(0).toUpperCase() + status.slice(1)} (${orders.filter(o => o.status === status).length})`}
+                {st.toUpperCase()} ({st === 'all' ? orders.length : orders.filter(o => o.status === st).length})
               </button>
             ))}
           </div>
         </div>
 
         {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-light)' }}>Loading orders...</div>
+          <LoadingSpinner />
         ) : displayOrders.length > 0 ? (
-          <div className="orders-list">
+          <div className="orders-stack-list">
             {displayOrders.map(order => {
-              const style = statusStyles[order.status] || statusStyles.placed;
               const isExpanded = expandedOrder === order.id;
 
               return (
-                <div key={order.id} className="order-card">
-                  <div className="order-card-header" onClick={() => setExpandedOrder(isExpanded ? null : order.id)}>
-                    <div>
-                      <span className="order-id">#{order.id.slice(0, 8).toUpperCase()}</span>
-                      <div className="order-customer" style={{ marginTop: '4px' }}>
-                        {order.profiles?.name || 'Unknown Customer'}
+                <div key={order.id} className="order-glass-card">
+                  <div className="order-card-header-bar" onClick={() => setExpandedOrder(isExpanded ? null : order.id)}>
+                    <div className="order-customer-block">
+                      <div style={{ fontFamily: 'monospace', color: 'var(--color-primary)', fontWeight: 800 }}>
+                        #{order.id.slice(0, 8).toUpperCase()}
+                      </div>
+                      <div className="order-customer-name">
+                        {order.profiles?.name || 'Walk-in Customer'}
                       </div>
                       {order.profiles?.phone && (
                         <div className="order-customer-phone">📞 {order.profiles.phone}</div>
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                       <div style={{ textAlign: 'right' }}>
-                        <div className="order-total">₹{Number(order.total).toFixed(2)}</div>
-                        <div className="order-date">
+                        <div className="price" style={{ fontSize: '1.25rem' }}>₹{Number(order.total).toFixed(2)}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
                           {new Date(order.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                         </div>
                       </div>
+
                       <select
-                        className="order-status-select"
+                        className="glass-select"
                         value={order.status}
                         onChange={(e) => {
                           e.stopPropagation();
@@ -260,27 +170,29 @@ export default function ManageOrders() {
                         onClick={(e) => e.stopPropagation()}
                         disabled={updatingStatus === order.id}
                         style={{
-                          background: style.bg,
-                          color: style.color,
-                          borderColor: style.bg,
+                          fontWeight: 800,
+                          background: order.status === 'delivered' ? 'rgba(22,163,74,0.15)' : order.status === 'confirmed' ? 'rgba(212,144,28,0.15)' : 'rgba(245,158,11,0.15)',
+                          color: order.status === 'delivered' ? '#15803D' : order.status === 'confirmed' ? '#925808' : '#B45309',
                         }}
                       >
-                        <option value="placed">Placed</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="delivered">Delivered</option>
+                        <option value="placed">PLACED</option>
+                        <option value="confirmed">CONFIRMED</option>
+                        <option value="delivered">DELIVERED</option>
                       </select>
-                      <span className={`order-expand-icon ${isExpanded ? 'expanded' : ''}`}>▼</span>
+
+                      <span style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)', transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                        ▼
+                      </span>
                     </div>
                   </div>
 
                   {isExpanded && (
-                    <div className="order-details">
-                      <table className="order-items-table">
+                    <div className="order-expanded-details">
+                      <table className="glass-table" style={{ marginTop: '16px' }}>
                         <thead>
                           <tr>
-                            <th></th>
-                            <th>Item</th>
-                            <th>Price</th>
+                            <th>Item Name</th>
+                            <th>Unit Price</th>
                             <th>Qty</th>
                             <th>Subtotal</th>
                           </tr>
@@ -288,24 +200,14 @@ export default function ManageOrders() {
                         <tbody>
                           {(order.items || []).map((item, idx) => (
                             <tr key={idx}>
-                              <td>
-                                {item.image_url ? (
-                                  <img src={item.image_url} alt="" className="order-item-image" />
-                                ) : (
-                                  <span style={{ fontSize: '1.2rem' }}>📦</span>
-                                )}
-                              </td>
-                              <td style={{ fontWeight: 500 }}>{item.name}</td>
+                              <td style={{ fontWeight: 700 }}>{item.name}</td>
                               <td>₹{Number(item.price).toFixed(2)}</td>
                               <td>{item.quantity}</td>
-                              <td style={{ fontWeight: 600 }}>₹{(item.price * item.quantity).toFixed(2)}</td>
+                              <td className="price">₹{(item.price * item.quantity).toFixed(2)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="order-items-total">
-                        Total: ₹{Number(order.total).toFixed(2)}
-                      </div>
                     </div>
                   )}
                 </div>
@@ -313,9 +215,10 @@ export default function ManageOrders() {
             })}
           </div>
         ) : (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--color-text-light)', background: 'white', borderRadius: '16px' }}>
-            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}>📋</span>
-            <p>{filterStatus === 'all' ? 'No orders yet.' : `No ${filterStatus} orders.`}</p>
+          <div className="glass-panel empty-state">
+            <span className="empty-state-icon">📋</span>
+            <h3>No orders in this category</h3>
+            <p>Customer orders will appear here when placed.</p>
           </div>
         )}
       </div>

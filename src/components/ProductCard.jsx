@@ -28,133 +28,160 @@ export default function ProductCard({ product }) {
   return (
     <>
       <style>{`
-        .product-card {
+        .product-glass-card {
           display: flex;
           flex-direction: column;
-          background: #FFFFFF;
-          border-radius: var(--radius-md);
+          background: rgba(255, 255, 255, 0.65);
+          backdrop-filter: var(--glass-blur);
+          -webkit-backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-lg);
           overflow: hidden;
           text-decoration: none;
           color: inherit;
-          transition: box-shadow 0.2s ease, transform 0.2s ease;
-        }
-        .product-card:hover {
-          box-shadow: var(--shadow-md);
-          transform: translateY(-2px);
-        }
-        .product-card-image {
-          aspect-ratio: 1;
-          background: var(--color-bg-alt);
-          overflow: hidden;
+          box-shadow: 0 15px 35px -10px rgba(18, 50, 30, 0.08), inset 0 1.5px 1.5px rgba(255, 255, 255, 1);
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           position: relative;
         }
-        .product-card-image img {
+        .product-glass-card:hover {
+          transform: translateY(-6px);
+          background: rgba(255, 255, 255, 0.88);
+          border-color: rgba(16, 117, 56, 0.25);
+          box-shadow: 0 25px 50px -10px rgba(16, 117, 56, 0.18), inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+        .product-glass-image-wrap {
+          aspect-ratio: 1;
+          background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(240, 246, 242, 0.5) 100%);
+          overflow: hidden;
+          position: relative;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .product-glass-image-wrap img {
           width: 100%; height: 100%;
           object-fit: cover;
-          transition: transform 0.3s ease;
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .product-card:hover .product-card-image img {
-          transform: scale(1.03);
+        .product-glass-card:hover .product-glass-image-wrap img {
+          transform: scale(1.06);
         }
-        .product-card-placeholder {
+        .product-glass-placeholder {
           width: 100%; height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 3rem;
+          font-size: 3.5rem;
           opacity: 0.35;
         }
-        .product-card-badge {
+        .product-liquid-badge {
           position: absolute;
-          top: 10px; left: 10px;
-          padding: 3px 10px;
+          top: 12px; left: 12px;
+          padding: 4px 12px;
           border-radius: var(--radius-full);
-          font-size: 0.7rem;
-          font-weight: 600;
+          font-size: 0.72rem;
+          font-weight: 700;
+          backdrop-filter: blur(12px);
         }
-        .product-card-badge.out-of-stock {
-          background: #FEE2E2;
-          color: #991B1B;
+        .product-liquid-badge.out-of-stock {
+          background: rgba(220, 38, 38, 0.18);
+          color: #B91C1C;
+          border: 1px solid rgba(220, 38, 38, 0.4);
         }
-        .product-card-badge.low-stock {
-          background: #FEF3C7;
-          color: #92400E;
+        .product-liquid-badge.low-stock {
+          background: rgba(212, 144, 28, 0.2);
+          color: #8C5504;
+          border: 1px solid rgba(212, 144, 28, 0.45);
         }
-        .product-card-body {
-          padding: 14px 16px 16px;
+        .product-glass-body {
+          padding: 18px 20px 20px;
           flex: 1;
           display: flex;
           flex-direction: column;
         }
-        .product-card-name {
-          font-weight: 600;
-          font-size: 0.9rem;
+        .product-glass-name {
+          font-family: var(--font-heading);
+          font-weight: 700;
+          font-size: 0.98rem;
           color: var(--color-text);
-          margin-bottom: 6px;
-          line-height: 1.3;
+          margin-bottom: 8px;
+          line-height: 1.35;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          letter-spacing: -0.01em;
+          letter-spacing: -0.02em;
         }
-        .product-card-price {
-          font-weight: 700;
-          font-size: 1rem;
+        .product-glass-price {
+          font-family: var(--font-heading);
+          font-weight: 800;
+          font-size: 1.25rem;
           color: var(--color-primary);
-          margin-bottom: 12px;
-          letter-spacing: -0.01em;
+          margin-bottom: 16px;
+          letter-spacing: -0.02em;
         }
-        .product-card-action {
+        .btn-liquid-add {
           margin-top: auto;
-          padding: 8px 0;
-          background: transparent;
-          border: 1px solid var(--color-border);
-          color: var(--color-text);
-          font-weight: 500;
-          font-size: 0.82rem;
-          border-radius: var(--radius-sm);
-          cursor: pointer;
-          transition: all 0.15s ease;
-          font-family: var(--font-body);
-          text-align: center;
-        }
-        .product-card-action:hover {
-          background: var(--color-primary);
-          border-color: var(--color-primary);
+          width: 100%;
+          padding: 10px 16px;
+          background: var(--grad-primary);
           color: #FFFFFF;
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          font-weight: 700;
+          font-size: 0.88rem;
+          border-radius: var(--radius-full);
+          cursor: pointer;
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          font-family: var(--font-heading);
+          text-align: center;
+          box-shadow: var(--shadow-liquid-btn);
+          position: relative;
+          overflow: hidden;
         }
-        .product-card-action:disabled {
-          opacity: 0.4;
+        .btn-liquid-add::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 0; right: 0;
+          height: 45%;
+          background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
+          border-radius: var(--radius-full) var(--radius-full) 0 0;
+          pointer-events: none;
+        }
+        .btn-liquid-add:hover {
+          background: var(--grad-primary-hover);
+          transform: translateY(-2px);
+          box-shadow: 0 12px 28px -4px rgba(16, 117, 56, 0.6), inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+        .btn-liquid-add:disabled {
+          background: rgba(18, 26, 21, 0.15);
+          box-shadow: none;
           cursor: not-allowed;
-          background: transparent;
           color: var(--color-text-muted);
+          border-color: transparent;
         }
       `}</style>
 
-      <Link to={`/product/${product.id}`} className="product-card">
-        <div className="product-card-image">
+      <Link to={`/product/${product.id}`} className="product-glass-card">
+        <div className="product-glass-image-wrap">
           {product.image_url ? (
             <img src={product.image_url} alt={product.name} />
           ) : (
-            <div className="product-card-placeholder">📦</div>
+            <div className="product-glass-placeholder">📦</div>
           )}
           {isOutOfStock && (
-            <span className="product-card-badge out-of-stock">Out of stock</span>
+            <span className="product-liquid-badge out-of-stock">Out of stock</span>
           )}
           {product.stock_status === 'low_stock' && (
-            <span className="product-card-badge low-stock">Low stock</span>
+            <span className="product-liquid-badge low-stock">Low stock</span>
           )}
         </div>
-        <div className="product-card-body">
-          <div className="product-card-name">{product.name}</div>
-          <div className="product-card-price">₹{Number(product.price).toFixed(2)}</div>
+        <div className="product-glass-body">
+          <div className="product-glass-name">{product.name}</div>
+          <div className="product-glass-price">₹{Number(product.price).toFixed(2)}</div>
           <button
-            className="product-card-action"
+            className="btn-liquid-add"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
           >
-            {isOutOfStock ? 'Unavailable' : 'Add to Cart'}
+            {isOutOfStock ? 'Unavailable' : '🛍️ Add to Cart'}
           </button>
         </div>
       </Link>

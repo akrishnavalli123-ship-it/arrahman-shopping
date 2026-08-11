@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate, useLocation } from 'react-router';
+import { useParams, Link, useNavigate } from 'react-router';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -9,37 +9,33 @@ import LoadingSpinner from '../components/LoadingSpinner';
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { user, storePendingAction } = useAuth();
-  const { addToCart, showToast } = useCart();
+  const { user, setPendingAction } = useAuth();
+  const { addToCart } = useCart();
 
   const [product, setProduct] = useState(null);
-  const [category, setCategory] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [addingToCart, setAddingToCart] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
 
   useEffect(() => {
-    fetchProduct();
-    window.scrollTo(0, 0);
+    fetchProductAndRelated();
+    setQuantity(1);
   }, [id]);
 
-  const fetchProduct = async () => {
-    setLoading(true);
+  const fetchProductAndRelated = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('products')
-        .select('*, categories(*)')
+        .select('*, categories(id, name)')
         .eq('id', id)
         .single();
 
       if (error) throw error;
       setProduct(data);
-      setCategory(data.categories);
 
-      // Fetch related products from same category
-      if (data.category_id) {
+      if (data?.category_id) {
         const { data: related } = await supabase
           .from('products')
           .select('*')
@@ -58,39 +54,35 @@ export default function ProductDetail() {
 
   const handleAddToCart = async () => {
     if (!user) {
-      storePendingAction({
+      setPendingAction({
         type: 'add_to_cart',
         productId: product.id,
-        returnTo: location.pathname,
+        returnTo: `/product/${product.id}`,
       });
-      navigate('/login', { state: { from: location } });
+      navigate('/login');
       return;
     }
 
     setAddingToCart(true);
-    for (let i = 0; i < quantity; i++) {
-      await addToCart(product.id, 1);
-    }
+    await addToCart(product.id, quantity);
     setAddingToCart(false);
   };
 
   const handleBuyNow = async () => {
     if (!user) {
-      storePendingAction({
+      setPendingAction({
         type: 'buy_now',
         productId: product.id,
-        returnTo: '/cart',
+        returnTo: `/product/${product.id}`,
       });
-      navigate('/login', { state: { from: location } });
+      navigate('/login');
       return;
     }
 
     setAddingToCart(true);
-    const success = await addToCart(product.id, quantity);
+    await addToCart(product.id, quantity);
     setAddingToCart(false);
-    if (success) {
-      navigate('/cart');
-    }
+    navigate('/cart');
   };
 
   if (loading) {
@@ -100,297 +92,232 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="page-content">
-        <div className="empty-state" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <span className="empty-state-icon">🔍</span>
-          <h3>Product Not Found</h3>
-          <p>This product doesn't exist or has been removed.</p>
-          <Link to="/" className="btn btn-secondary" style={{ marginTop: '16px' }}>Back to Home</Link>
+        <div className="container">
+          <div className="glass-panel empty-state">
+            <span className="empty-state-icon">⚠️</span>
+            <h3>Product Not Found</h3>
+            <p>The product you are looking for does not exist or has been removed.</p>
+            <Link to="/" className="btn btn-primary" style={{ marginTop: '16px' }}>← Back to Store</Link>
+          </div>
         </div>
       </div>
     );
   }
 
   const isOutOfStock = product.stock_status === 'out_of_stock';
-  const stockInfo = {
-    in_stock: { label: 'In Stock', class: 'badge-success', icon: '✅' },
-    low_stock: { label: 'Low Stock — Order Soon!', class: 'badge-warning', icon: '⚠️' },
-    out_of_stock: { label: 'Out of Stock', class: 'badge-danger', icon: '❌' },
-  };
-  const stock = stockInfo[product.stock_status];
 
   return (
     <>
       <style>{`
-        .product-detail-page {
-          padding-top: var(--header-height);
+        .product-detail-view {
+          padding-top: calc(var(--header-height) + 16px);
           min-height: 100vh;
-          background: var(--color-bg);
         }
-        .product-detail-breadcrumb {
-          padding: 24px 0;
-          font-size: 0.85rem;
-          color: var(--color-text-muted);
-        }
-        .product-detail-breadcrumb a {
-          color: var(--color-text-secondary);
-          text-decoration: none;
-          transition: color var(--transition-base);
-        }
-        .product-detail-breadcrumb a:hover { color: var(--color-primary); }
-        .product-detail-grid {
+        .detail-glass-container {
+          background: rgba(255, 255, 255, 0.65);
+          backdrop-filter: var(--glass-blur-heavy);
+          -webkit-backdrop-filter: var(--glass-blur-heavy);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: var(--radius-xl);
+          padding: 48px;
+          box-shadow: 0 30px 70px -15px rgba(16, 117, 56, 0.12), inset 0 2px 2px rgba(255, 255, 255, 1);
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 64px;
-          padding-bottom: 80px;
+          gap: 48px;
+          margin-bottom: 48px;
         }
-        .product-detail-image-wrap {
-          position: relative;
+        .detail-image-glass-card {
+          background: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(240, 246, 242, 0.5) 100%);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
           border-radius: var(--radius-lg);
-          overflow: hidden;
-          background: var(--color-bg-alt);
           aspect-ratio: 1;
-          box-shadow: var(--shadow-sm);
-        }
-        .product-detail-image {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        .product-detail-placeholder {
-          width: 100%;
-          height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 8rem;
-          background: var(--color-bg-alt);
+          overflow: hidden;
+          box-shadow: 0 15px 35px rgba(0,0,0,0.04), inset 0 1.5px 2px rgba(255,255,255,1);
         }
-        .product-detail-info {
+        .detail-image-glass-card img {
+          width: 100%; height: 100%;
+          object-fit: cover;
+          transition: transform 0.4s ease;
+        }
+        .detail-image-glass-card:hover img {
+          transform: scale(1.05);
+        }
+        .detail-info-pane {
           display: flex;
           flex-direction: column;
-          gap: 24px;
-          padding-top: 16px;
+          justify-content: center;
         }
-        .product-detail-category {
+        .detail-breadcrumb {
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: var(--color-text-muted);
+          margin-bottom: 12px;
+        }
+        .detail-breadcrumb a { color: var(--color-primary); }
+        .detail-title {
+          font-size: 2.4rem;
+          font-weight: 800;
+          color: var(--color-text);
+          line-height: 1.15;
+          letter-spacing: -0.03em;
+          margin-bottom: 12px;
+        }
+        .detail-price-dock {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+        .detail-price {
+          font-family: var(--font-heading);
+          font-size: 2.2rem;
+          font-weight: 800;
+          color: var(--color-primary);
+          letter-spacing: -0.03em;
+        }
+        .detail-description {
+          font-size: 1rem;
+          color: var(--color-text-secondary);
+          line-height: 1.7;
+          margin-bottom: 32px;
+          background: rgba(255, 255, 255, 0.5);
+          padding: 20px;
+          border-radius: var(--radius-md);
+          border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .qty-liquid-dock {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 32px;
+        }
+        .qty-pill-controls {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
-          background: var(--color-primary-light);
-          color: var(--color-primary);
-          border-radius: var(--radius-sm);
-          font-size: 0.8rem;
-          font-weight: 600;
-          width: fit-content;
-          text-decoration: none;
-          transition: background var(--transition-base);
+          background: rgba(255, 255, 255, 0.7);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: var(--radius-full);
+          padding: 4px 8px;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.03), inset 0 1px 1px rgba(255,255,255,1);
         }
-        .product-detail-category:hover { background: #d1ebd9; }
-        .product-detail-name {
-          font-family: var(--font-heading);
-          font-size: 2.5rem;
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          color: var(--color-text);
-          line-height: 1.1;
-        }
-        .product-detail-price {
-          font-family: var(--font-heading);
-          font-size: 2.5rem;
-          font-weight: 800;
-          color: var(--color-primary);
-        }
-        .product-detail-price-symbol { font-size: 1.5rem; font-weight: 600; margin-right: 4px; }
-        .product-detail-stock {
-          display: flex;
-          align-items: center;
-        }
-        .product-detail-stock .badge {
-          font-size: 0.8rem;
-          padding: 4px 10px;
-          border-radius: var(--radius-sm);
-          font-weight: 500;
-          border: 1px solid var(--color-border);
-          background: var(--color-bg);
-          color: var(--color-text-secondary);
-        }
-        .product-detail-stock .badge-success { color: var(--color-primary); border-color: var(--color-primary-light); background: var(--color-primary-light); }
-        .product-detail-desc {
-          font-size: 1.05rem;
-          line-height: 1.7;
-          color: var(--color-text-secondary);
-        }
-        .product-detail-quantity {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          margin-top: 8px;
-        }
-        .product-detail-quantity label {
-          font-weight: 600;
-          color: var(--color-text);
-          font-size: 0.95rem;
-        }
-        .quantity-controls {
-          display: flex;
-          align-items: center;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-sm);
-          overflow: hidden;
-          background: var(--color-bg);
-        }
-        .quantity-btn {
-          width: 36px;
-          height: 36px;
-          background: transparent;
-          color: var(--color-text);
-          border: none;
-          font-size: 1.2rem;
-          cursor: pointer;
+        .qty-glass-btn {
+          width: 36px; height: 36px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.8);
+          border: 1px solid rgba(255, 255, 255, 0.9);
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: background var(--transition-base);
+          font-weight: 800;
+          font-size: 1.1rem;
+          color: var(--color-text);
+          transition: all 0.2s ease;
         }
-        .quantity-btn:hover { background: var(--color-bg-alt); }
-        .quantity-value {
+        .qty-glass-btn:hover:not(:disabled) {
+          background: var(--color-primary);
+          color: white;
+          transform: scale(1.08);
+        }
+        .qty-glass-btn:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+        }
+        .qty-value-label {
           width: 48px;
           text-align: center;
-          font-weight: 600;
-          font-size: 1rem;
+          font-family: var(--font-heading);
+          font-weight: 800;
+          font-size: 1.1rem;
           color: var(--color-text);
-          border: none;
-          background: transparent;
         }
-        .product-detail-actions {
+        .detail-action-group {
           display: flex;
           gap: 16px;
-          margin-top: 16px;
+          flex-wrap: wrap;
         }
-        .product-detail-actions .btn {
-          flex: 1;
-          padding: 16px 24px;
-          font-size: 1rem;
-          font-weight: 600;
-          border-radius: var(--radius-md);
-        }
-        .product-detail-actions .btn-primary {
-          background: var(--color-primary);
-          color: #fff;
-          border: none;
-        }
-        .product-detail-actions .btn-primary:hover { background: var(--color-primary-hover); }
-        .product-detail-actions .btn-secondary {
-          background: transparent;
-          color: var(--color-text);
-          border: 1px solid var(--color-border);
-        }
-        .product-detail-actions .btn-secondary:hover { background: var(--color-bg-alt); }
-        .related-section {
-          padding: 64px 0;
-          border-top: 1px solid var(--color-border);
-        }
-        .related-title {
-          font-family: var(--font-heading);
-          font-size: 1.75rem;
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          color: var(--color-text);
-          margin-bottom: 32px;
-        }
-        .related-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 24px;
-        }
-        .empty-state {
-          padding: 80px 20px;
-          text-align: center;
-          background: var(--color-bg);
-        }
-        @media (max-width: 768px) {
-          .product-detail-grid { grid-template-columns: 1fr; gap: 32px; }
-          .product-detail-name { font-size: 2rem; }
-          .product-detail-price { font-size: 2rem; }
-          .product-detail-actions { flex-direction: column; }
-          .related-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+        @media (max-width: 900px) {
+          .detail-glass-container { grid-template-columns: 1fr; padding: 28px 20px; gap: 32px; }
+          .detail-title { font-size: 1.8rem; }
+          .detail-price { font-size: 1.8rem; }
         }
       `}</style>
 
-      <div className="product-detail-page">
+      <div className="product-detail-view">
         <div className="container">
-          <div className="product-detail-breadcrumb">
-            <Link to="/">Home</Link>
-            {' / '}
-            {category && <Link to={`/category/${category.id}`}>{category.name}</Link>}
-            {' / '}
-            {product.name}
-          </div>
-
-          <div className="product-detail-grid">
-            {/* Image */}
-            <div className="product-detail-image-wrap">
+          <div className="detail-glass-container">
+            <div className="detail-image-glass-card">
               {product.image_url ? (
-                <img src={product.image_url} alt={product.name} className="product-detail-image" />
+                <img src={product.image_url} alt={product.name} />
               ) : (
-                <div className="product-detail-placeholder">📦</div>
+                <span style={{ fontSize: '6rem', opacity: 0.4 }}>📦</span>
               )}
             </div>
 
-            {/* Info */}
-            <div className="product-detail-info">
-              {category && (
-                <Link to={`/category/${category.id}`} className="product-detail-category">
-                  📁 {category.name}
+            <div className="detail-info-pane">
+              <div className="detail-breadcrumb">
+                <Link to="/">Home</Link> &gt;{' '}
+                <Link to={`/category/${product.categories?.id}`}>
+                  {product.categories?.name || 'Category'}
                 </Link>
-              )}
-
-              <h1 className="product-detail-name">{product.name}</h1>
-
-              <div className="product-detail-price">
-                <span className="product-detail-price-symbol">₹</span>
-                {Number(product.price).toFixed(2)}
               </div>
 
-              <div className="product-detail-stock">
-                <span className={`badge ${stock.class}`}>
-                  {stock.icon} {stock.label}
-                </span>
+              <h1 className="detail-title">{product.name}</h1>
+
+              <div className="detail-price-dock">
+                <span className="detail-price">₹{Number(product.price).toFixed(2)}</span>
+                {isOutOfStock ? (
+                  <span className="badge badge-danger">Out of Stock</span>
+                ) : product.stock_status === 'low_stock' ? (
+                  <span className="badge badge-warning">Low Stock</span>
+                ) : (
+                  <span className="badge badge-success">✓ In Stock</span>
+                )}
               </div>
 
-              {product.description && (
-                <p className="product-detail-desc">{product.description}</p>
-              )}
+              <div className="detail-description">
+                {product.description || 'Premium quality product from AR Rahman Shopping. Freshly stocked and available for store pickup or local Chennai delivery.'}
+              </div>
 
               {!isOutOfStock && (
-                <div className="product-detail-quantity">
-                  <label>Quantity:</label>
-                  <div className="quantity-controls">
+                <div className="qty-liquid-dock">
+                  <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>Quantity:</span>
+                  <div className="qty-pill-controls">
                     <button
-                      className="quantity-btn"
+                      className="qty-glass-btn"
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    >−</button>
-                    <span className="quantity-value">{quantity}</span>
+                      disabled={quantity <= 1}
+                    >
+                      −
+                    </button>
+                    <span className="qty-value-label">{quantity}</span>
                     <button
-                      className="quantity-btn"
+                      className="qty-glass-btn"
                       onClick={() => setQuantity(quantity + 1)}
-                    >+</button>
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
               )}
 
-              <div className="product-detail-actions">
+              <div className="detail-action-group">
                 <button
                   className="btn btn-primary btn-lg"
                   onClick={handleAddToCart}
                   disabled={isOutOfStock || addingToCart}
+                  style={{ flex: 1 }}
                 >
-                  {addingToCart ? 'Adding...' : isOutOfStock ? 'Out of Stock' : '🛒 Add to Cart'}
+                  {addingToCart ? 'Adding...' : isOutOfStock ? 'Sold Out' : '🛍️ Add to Cart'}
                 </button>
                 <button
-                  className="btn btn-secondary btn-lg"
+                  className="btn btn-accent btn-lg"
                   onClick={handleBuyNow}
                   disabled={isOutOfStock || addingToCart}
+                  style={{ flex: 1 }}
                 >
                   ⚡ Buy Now
                 </button>
@@ -398,12 +325,13 @@ export default function ProductDetail() {
             </div>
           </div>
 
-          {/* Related Products */}
           {relatedProducts.length > 0 && (
-            <div className="related-section">
-              <h2 className="related-title">More from {category?.name}</h2>
-              <div className="related-grid">
-                {relatedProducts.map((p) => (
+            <div style={{ marginTop: '48px' }}>
+              <div className="glass-pill" style={{ marginBottom: '24px', padding: '8px 20px' }}>
+                <span>✨ More from {product.categories?.name}</span>
+              </div>
+              <div className="products-grid">
+                {relatedProducts.map(p => (
                   <ProductCard key={p.id} product={p} />
                 ))}
               </div>

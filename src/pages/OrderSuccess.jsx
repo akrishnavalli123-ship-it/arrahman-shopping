@@ -34,162 +34,105 @@ export default function OrderSuccess() {
   return (
     <>
       <style>{`
-        .order-success-page {
-          padding-top: var(--header-height);
+        .order-success-view {
           min-height: 100vh;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: var(--color-bg);
-          padding: calc(var(--header-height) + 20px) 20px 40px;
+          padding: calc(var(--header-height) + 24px) 20px 48px;
         }
-        .order-success-card {
+        .success-glass-card {
           max-width: 540px;
           width: 100%;
-          background: white;
-          border-radius: var(--radius-lg);
-          border: 1px solid var(--color-border);
-          padding: 64px 40px;
+          background: rgba(255, 255, 255, 0.72);
+          backdrop-filter: var(--glass-blur-heavy);
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          border-radius: var(--radius-xl);
+          padding: 48px 36px;
           text-align: center;
+          box-shadow: 0 30px 70px -10px rgba(16, 117, 56, 0.18), inset 0 2px 2px rgba(255, 255, 255, 1);
+          animation: scaleUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .order-success-icon {
-          width: 64px; height: 64px;
-          background: var(--color-primary);
-          color: white;
-          border-radius: 50%;
+        .success-lens-orb {
+          width: 80px; height: 80px;
+          border-radius: var(--radius-full);
+          background: var(--grad-primary);
+          border: 2px solid rgba(255, 255, 255, 0.9);
+          box-shadow: 0 12px 30px rgba(16, 117, 56, 0.4), inset 0 2px 2px rgba(255, 255, 255, 0.8);
           display: flex;
           align-items: center;
           justify-content: center;
+          font-size: 2.4rem;
+          color: white;
           margin: 0 auto 24px;
+        }
+        .success-title {
           font-size: 2rem;
-          font-weight: bold;
-        }
-        .order-success-title {
-          font-family: var(--font-heading);
-          font-size: 2.25rem;
           font-weight: 800;
           color: var(--color-text);
-          margin-bottom: 12px;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.03em;
+          margin-bottom: 8px;
         }
-        .order-success-subtitle {
-          color: var(--color-text-secondary);
-          font-size: 1.05rem;
-          margin-bottom: 32px;
-        }
-        .order-success-id {
-          display: inline-block;
-          padding: 8px 16px;
-          background: var(--color-bg-alt);
-          border-radius: var(--radius-sm);
-          font-family: monospace;
-          font-size: 0.95rem;
-          color: var(--color-text-secondary);
-          margin-bottom: 32px;
-          border: 1px solid var(--color-border);
-        }
-        .order-success-details {
+        .success-items-box {
+          background: rgba(255, 255, 255, 0.55);
+          border: 1px solid rgba(255, 255, 255, 0.85);
+          border-radius: var(--radius-lg);
+          padding: 18px;
+          margin: 24px 0;
           text-align: left;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-md);
-          overflow: hidden;
-          margin-bottom: 32px;
         }
-        .order-success-detail-header {
-          padding: 16px 20px;
-          background: var(--color-bg-alt);
-          font-weight: 700;
-          font-size: 0.9rem;
-          color: var(--color-text);
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .order-success-item {
+        .success-item-row {
           display: flex;
           justify-content: space-between;
-          padding: 16px 20px;
-          border-bottom: 1px solid var(--color-border);
-          font-size: 0.95rem;
+          padding: 10px 0;
+          border-bottom: 1px solid rgba(16, 117, 56, 0.08);
+          font-size: 0.92rem;
         }
-        .order-success-item:last-child { border-bottom: none; }
-        .order-success-item-name { color: var(--color-text); }
-        .order-success-item-qty { color: var(--color-text-muted); }
-        .order-success-item-price { font-weight: 600; color: var(--color-text); }
-        .order-success-total {
+        .success-item-row:last-child { border-bottom: none; }
+        .success-action-dock {
           display: flex;
-          justify-content: space-between;
-          padding: 20px;
-          background: var(--color-bg-alt);
-          font-weight: 800;
-          font-size: 1.25rem;
-          color: var(--color-primary);
-          border-top: 1px solid var(--color-border);
-        }
-        .order-success-actions {
-          display: flex;
-          gap: 16px;
+          gap: 12px;
           justify-content: center;
           flex-wrap: wrap;
         }
-        .order-success-actions .btn {
-          flex: 1;
-          min-width: 200px;
-          padding: 14px 20px;
-          font-weight: 600;
-          border-radius: var(--radius-md);
-        }
-        .order-success-actions .btn-primary {
-          background: var(--color-primary);
-          color: white;
-          border: none;
-        }
-        .order-success-actions .btn-primary:hover { background: var(--color-primary-hover); }
-        .order-success-actions .btn-outline {
-          background: transparent;
-          color: var(--color-text);
-          border: 1px solid var(--color-border);
-        }
-        .order-success-actions .btn-outline:hover { background: var(--color-bg-alt); }
       `}</style>
 
-      <div className="order-success-page">
-        <div className="order-success-card">
-          <div className="order-success-icon">✓</div>
-          <h1 className="order-success-title">Order Placed! 🎉</h1>
-          <p className="order-success-subtitle">
-            Thank you for shopping with AR Rahman Shopping!
+      <div className="order-success-view">
+        <div className="success-glass-card">
+          <div className="success-lens-orb">✓</div>
+          <h1 className="success-title">Order Confirmed!</h1>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
+            Thank you for shopping at AR Rahman Shopping. We are preparing your items!
           </p>
 
           {order && (
             <>
-              <div className="order-success-id">
-                Order ID: {order.id.slice(0, 8).toUpperCase()}
+              <div className="glass-pill" style={{ margin: '16px auto', display: 'inline-flex' }}>
+                <span>Order ID: #{order.id.slice(0, 8).toUpperCase()}</span>
               </div>
 
-              <div className="order-success-details">
-                <div className="order-success-detail-header">Order Items</div>
+              <div className="success-items-box">
+                <div style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  Purchased Items
+                </div>
                 {order.items.map((item, idx) => (
-                  <div key={idx} className="order-success-item">
-                    <span className="order-success-item-name">
-                      {item.name}
-                      <span className="order-success-item-qty"> × {item.quantity}</span>
-                    </span>
-                    <span className="order-success-item-price">
-                      ₹{(item.price * item.quantity).toFixed(2)}
-                    </span>
+                  <div key={idx} className="success-item-row">
+                    <span style={{ fontWeight: 600 }}>{item.name} × {item.quantity}</span>
+                    <span className="price">₹{(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
-                <div className="order-success-total">
-                  <span>Total</span>
-                  <span>₹{Number(order.total).toFixed(2)}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', marginTop: '8px', borderTop: '1px solid rgba(16,117,56,0.15)', fontWeight: 800, fontSize: '1.2rem' }}>
+                  <span>Total Amount</span>
+                  <span className="price">₹{Number(order.total).toFixed(2)}</span>
                 </div>
               </div>
             </>
           )}
 
-          <div className="order-success-actions">
-            <Link to="/" className="btn btn-primary">🛍️ Continue Shopping</Link>
+          <div className="success-action-dock">
+            <Link to="/" className="btn btn-primary">
+              🛍️ Continue Shopping
+            </Link>
             <a
               href={`https://wa.me/916385119182?text=Hi!%20I%20just%20placed%20an%20order%20(ID:%20${order?.id?.slice(0, 8).toUpperCase()}).%20Please%20confirm.`}
               target="_blank"

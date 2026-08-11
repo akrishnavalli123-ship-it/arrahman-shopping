@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageProducts() {
   const [products, setProducts] = useState([]);
@@ -24,6 +25,7 @@ export default function ManageProducts() {
 
   const fetchData = async () => {
     try {
+      setLoading(true);
       const [prodRes, catRes] = await Promise.all([
         supabase.from('products').select('*, categories(name)').order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('display_order'),
@@ -130,167 +132,82 @@ export default function ManageProducts() {
     ? products
     : products.filter(p => p.category_id === filterCategory);
 
-  const stockColors = {
-    in_stock: 'badge-success',
-    low_stock: 'badge-warning',
-    out_of_stock: 'badge-danger',
-  };
-
   return (
     <>
       <style>{`
-        .manage-header {
+        .admin-prod-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 24px;
+          margin-bottom: 28px;
           flex-wrap: wrap;
           gap: 16px;
         }
-        .manage-title {
-          font-family: var(--font-heading);
-          font-size: 1.6rem;
-          font-weight: 800;
-          color: var(--color-text);
-        }
-        .manage-controls {
-          display: flex;
-          gap: 12px;
-          align-items: center;
-          flex-wrap: wrap;
-        }
-        .product-form-card {
-          background: white;
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-lg);
-          padding: 28px;
-          margin-bottom: 24px;
-          animation: fadeInUp 0.3s ease;
-        }
-        .product-form-card h3 {
-          font-family: var(--font-heading);
-          font-size: 1.2rem;
-          margin-bottom: 20px;
-        }
-        .product-form-grid {
+        .prod-admin-grid {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
-        .product-form-full { grid-column: 1 / -1; }
-        .image-upload-area {
-          border: 1px dashed var(--color-border);
-          border-radius: var(--radius-md);
-          padding: 24px;
-          text-align: center;
-          cursor: pointer;
-          transition: border-color 0.2s;
-          position: relative;
-          background: var(--color-bg-alt);
-        }
-        .image-upload-area:hover { border-color: var(--color-primary); }
-        .image-upload-area input {
-          position: absolute;
-          inset: 0;
-          opacity: 0;
-          cursor: pointer;
-        }
-        .image-preview {
-          margin-top: 12px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .image-preview img {
-          width: 64px; height: 64px;
-          border-radius: var(--radius-sm);
-          object-fit: cover;
-          border: 1px solid var(--color-border);
-        }
-        .products-grid-admin {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
           gap: 20px;
         }
-        .product-admin-card {
-          background: white;
+        .prod-admin-card {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid rgba(255, 255, 255, 0.9);
           border-radius: var(--radius-lg);
-          border: 1px solid var(--color-border);
           overflow: hidden;
-          transition: box-shadow 0.2s, transform 0.2s;
+          box-shadow: 0 10px 25px rgba(18, 50, 30, 0.05), inset 0 1px 1.5px rgba(255, 255, 255, 1);
+          transition: all 0.25s ease;
+          display: flex;
+          flex-direction: column;
         }
-        .product-admin-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
-        .product-admin-image {
+        .prod-admin-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 20px 40px rgba(16, 117, 56, 0.15);
+        }
+        .prod-admin-img {
           height: 160px;
-          background: var(--color-bg-alt);
+          background: rgba(240, 246, 242, 0.6);
           overflow: hidden;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .product-admin-image img {
-          width: 100%; height: 100%;
-          object-fit: cover;
-        }
-        .product-admin-image-placeholder {
-          width: 100%; height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 3rem;
         }
-        .product-admin-body { padding: 16px; }
-        .product-admin-name {
-          font-family: var(--font-heading);
-          font-weight: 600;
-          font-size: 0.95rem;
-          margin-bottom: 4px;
-          color: var(--color-text);
+        .prod-admin-img img { width: 100%; height: 100%; object-fit: cover; }
+        .glass-dropzone {
+          border: 2px dashed rgba(16, 117, 56, 0.3);
+          background: rgba(255, 255, 255, 0.6);
+          border-radius: var(--radius-md);
+          padding: 20px;
+          text-align: center;
+          cursor: pointer;
+          transition: all 0.2s ease;
         }
-        .product-admin-category {
-          font-size: 0.8rem;
-          color: var(--color-text-muted);
-          margin-bottom: 8px;
-        }
-        .product-admin-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 12px;
-        }
-        .product-admin-price {
-          font-family: var(--font-heading);
-          font-weight: 700;
-          font-size: 1.1rem;
-          color: var(--color-text);
-        }
-        .product-admin-actions {
-          display: flex;
-          gap: 8px;
-        }
-        .form-actions {
-          display: flex;
-          gap: 12px;
-          margin-top: 20px;
-        }
-        @media (max-width: 600px) {
-          .product-form-grid { grid-template-columns: 1fr; }
-          .products-grid-admin { grid-template-columns: 1fr; }
+        .glass-dropzone:hover {
+          background: rgba(255, 255, 255, 0.9);
+          border-color: var(--color-primary);
         }
       `}</style>
 
       <div>
-        <div className="manage-header">
-          <h1 className="manage-title">📦 Manage Products</h1>
-          <div className="manage-controls">
+        <div className="admin-prod-header">
+          <div>
+            <h1 className="admin-page-title">📦 Product Inventory</h1>
+            <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+              Manage shop products, pricing, stock levels, and gallery images.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <select
+              className="glass-select"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              style={{ padding: '8px 14px', borderRadius: '6px', border: '1.5px solid var(--color-border)', width: 'auto', fontSize: '0.85rem' }}
             >
-              <option value="all">All Categories</option>
+              <option value="all">All Categories ({products.length})</option>
               {categories.map(c => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
+
             <button
               className="btn btn-primary btn-sm"
               onClick={() => {
@@ -305,149 +222,136 @@ export default function ManageProducts() {
           </div>
         </div>
 
-        {error && (
-          <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', borderRadius: '8px', color: 'var(--color-danger)', marginBottom: '16px', fontSize: '0.9rem' }}>
-            ⚠️ {error}
-          </div>
-        )}
+        {error && <div className="badge badge-danger" style={{ width: '100%', padding: '12px', marginBottom: '20px' }}>⚠️ {error}</div>}
 
-        {/* Add/Edit Form */}
         {showForm && (
-          <div className="product-form-card">
-            <h3>{editingId ? '✏️ Edit Product' : '➕ Add New Product'}</h3>
-            <form onSubmit={handleSubmit}>
-              <div className="product-form-grid">
-                <div className="form-group">
-                  <label className="form-label">Product Name *</label>
+          <div className="modal-overlay">
+            <div className="modal" style={{ maxWidth: '580px' }}>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '20px' }}>
+                {editingId ? '✏️ Edit Product' : '➕ Add New Product'}
+              </h2>
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Product Name *</label>
                   <input
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Product name"
+                    placeholder="e.g. Premium California Almonds 500g"
                     required
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Price (₹) *</label>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Price (₹) *</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.price}
+                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      placeholder="450.00"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Category *</label>
+                    <select
+                      value={formData.category_id}
+                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                      required
+                    >
+                      <option value="">Select Category</option>
+                      {categories.map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Stock Status</label>
+                    <select
+                      value={formData.stock_status}
+                      onChange={(e) => setFormData({ ...formData, stock_status: e.target.value })}
+                    >
+                      <option value="in_stock">In Stock</option>
+                      <option value="low_stock">Low Stock</option>
+                      <option value="out_of_stock">Out of Stock</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Upload Image</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={uploading}
+                      style={{ padding: '8px', fontSize: '0.82rem' }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Image URL</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    placeholder="0.00"
-                    required
+                    type="url"
+                    value={formData.image_url}
+                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                    placeholder="https://example.com/image.jpg"
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Category *</label>
-                  <select
-                    value={formData.category_id}
-                    onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                    required
-                  >
-                    <option value="">Select category</option>
-                    {categories.map(c => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Stock Status</label>
-                  <select
-                    value={formData.stock_status}
-                    onChange={(e) => setFormData({ ...formData, stock_status: e.target.value })}
-                  >
-                    <option value="in_stock">In Stock</option>
-                    <option value="low_stock">Low Stock</option>
-                    <option value="out_of_stock">Out of Stock</option>
-                  </select>
-                </div>
-                <div className="form-group product-form-full">
-                  <label className="form-label">Description</label>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Product Description</label>
                   <textarea
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Product description..."
+                    placeholder="Provide details about size, brand, quality, or weight..."
                   />
                 </div>
-                <div className="form-group product-form-full">
-                  <label className="form-label">Product Image</label>
-                  <div className="image-upload-area">
-                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
-                    <p style={{ color: 'var(--color-text-light)', fontSize: '0.9rem' }}>
-                      {uploading ? '⏳ Uploading...' : '📁 Click or drag to upload image'}
-                    </p>
-                  </div>
-                  {formData.image_url && (
-                    <div className="image-preview">
-                      <img src={formData.image_url} alt="Preview" />
-                      <span style={{ fontSize: '0.8rem', color: 'var(--color-text-light)', flex: 1, wordBreak: 'break-all' }}>
-                        {formData.image_url}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, image_url: '' })}
-                        style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer' }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  )}
-                  <div style={{ marginTop: '8px' }}>
-                    <label className="form-label" style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Or paste image URL:</label>
-                    <input
-                      type="url"
-                      value={formData.image_url}
-                      onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                      placeholder="https://..."
-                    />
-                  </div>
+
+                <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+                  <button type="submit" className="btn btn-primary" disabled={saving || uploading} style={{ flex: 1 }}>
+                    {saving ? 'Saving...' : editingId ? 'Update Product' : 'Add to Catalog'}
+                  </button>
+                  <button type="button" className="btn btn-outline" onClick={() => { setShowForm(false); setEditingId(null); }}>
+                    Cancel
+                  </button>
                 </div>
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary btn-sm" disabled={saving || uploading}>
-                  {saving ? 'Saving...' : (editingId ? 'Update Product' : 'Add Product')}
-                </button>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => { setShowForm(false); setEditingId(null); setError(''); }}>
-                  Cancel
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         )}
 
-        {/* Products Grid */}
         {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-light)' }}>Loading products...</div>
+          <LoadingSpinner />
         ) : displayProducts.length > 0 ? (
-          <div className="products-grid-admin">
-            {displayProducts.map(product => (
-              <div key={product.id} className="product-admin-card">
-                <div className="product-admin-image">
-                  {product.image_url ? (
-                    <img src={product.image_url} alt={product.name} />
-                  ) : (
-                    <div className="product-admin-image-placeholder">📦</div>
-                  )}
+          <div className="prod-admin-grid">
+            {displayProducts.map(p => (
+              <div key={p.id} className="prod-admin-card">
+                <div className="prod-admin-img">
+                  {p.image_url ? <img src={p.image_url} alt="" /> : <span style={{ fontSize: '3rem', opacity: 0.3 }}>📦</span>}
                 </div>
-                <div className="product-admin-body">
-                  <div className="product-admin-name">{product.name}</div>
-                  <div className="product-admin-category">
-                    📁 {product.categories?.name || 'Uncategorized'}
+                <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.98rem', marginBottom: '4px' }}>{p.name}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginBottom: '8px' }}>
+                    📁 {p.categories?.name || 'Uncategorized'}
                   </div>
-                  <div className="product-admin-row">
-                    <span className="product-admin-price">₹{Number(product.price).toFixed(2)}</span>
-                    <span className={`badge ${stockColors[product.stock_status]}`} style={{ fontSize: '0.7rem' }}>
-                      {product.stock_status.replace('_', ' ')}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                    <span className="price" style={{ fontSize: '1.15rem' }}>₹{Number(p.price).toFixed(2)}</span>
+                    <span className={`badge ${p.stock_status === 'in_stock' ? 'badge-success' : p.stock_status === 'low_stock' ? 'badge-warning' : 'badge-danger'}`}>
+                      {p.stock_status.replace('_', ' ')}
                     </span>
                   </div>
-                  <div className="product-admin-actions">
-                    <button className="btn btn-outline btn-sm" style={{ flex: 1, fontSize: '0.8rem', padding: '6px' }} onClick={() => handleEdit(product)}>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
+                    <button className="btn btn-outline btn-sm" style={{ flex: 1 }} onClick={() => handleEdit(p)}>
                       ✏️ Edit
                     </button>
-                    <button className="btn btn-danger btn-sm" style={{ fontSize: '0.8rem', padding: '6px 12px' }} onClick={() => handleDelete(product)}>
+                    <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p)}>
                       🗑️
                     </button>
                   </div>
@@ -456,9 +360,10 @@ export default function ManageProducts() {
             ))}
           </div>
         ) : (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--color-text-light)', background: 'white', borderRadius: '16px' }}>
-            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}>📦</span>
-            <p>No products yet. Click "Add Product" to get started.</p>
+          <div className="glass-panel empty-state">
+            <span className="empty-state-icon">📦</span>
+            <h3>No products found</h3>
+            <p>Add your first product to this category.</p>
           </div>
         )}
       </div>
