@@ -19,13 +19,33 @@ export default function Dashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true);
       const [catRes, prodRes, orderRes, pendingRes, recentRes] = await Promise.all([
         supabase.from('categories').select('id', { count: 'exact', head: true }),
         supabase.from('products').select('id', { count: 'exact', head: true }),
         supabase.from('orders').select('id', { count: 'exact', head: true }),
         supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'placed'),
-        supabase.from('orders').select('*, profiles(name)').order('created_at', { ascending: false }).limit(5),
+        supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(5),
       ]);
+
+      let enrichedRecent = recentRes.data || [];
+      if (enrichedRecent.length > 0) {
+        const userIds = [...new Set(enrichedRecent.map(o => o.user_id).filter(Boolean))];
+        if (userIds.length > 0) {
+          const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('id, name')
+            .in('id', userIds);
+          
+          if (profilesData) {
+            const map = new Map(profilesData.map(p => [p.id, p]));
+            enrichedRecent = enrichedRecent.map(o => ({
+              ...o,
+              profiles: map.get(o.user_id) || null,
+            }));
+          }
+        }
+      }
 
       setStats({
         categories: catRes.count || 0,
@@ -33,7 +53,7 @@ export default function Dashboard() {
         orders: orderRes.count || 0,
         pendingOrders: pendingRes.count || 0,
       });
-      setRecentOrders(recentRes.data || []);
+      setRecentOrders(enrichedRecent);
     } catch (err) {
       console.error('Error fetching stats:', err);
     } finally {
@@ -158,7 +178,7 @@ export default function Dashboard() {
       <div>
         <div className="admin-dash-header">
           <h1 className="dash-title">Store Operations Dashboard</h1>
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
             Real-time retail overview, sales metrics, and catalog status.
           </p>
         </div>
@@ -203,7 +223,7 @@ export default function Dashboard() {
                       <td style={{ fontFamily: 'monospace', color: 'var(--color-primary)' }}>
                         #{o.id.slice(0, 8).toUpperCase()}
                       </td>
-                      <td>{o.profiles?.name || 'Walk-in Customer'}</td>
+                      <td>{o.profiles?.name || 'Customer'}</td>
                       <td className="price">₹{Number(o.total).toFixed(2)}</td>
                       <td>
                         <span className={`badge ${o.status === 'delivered' ? 'badge-success' : o.status === 'confirmed' ? 'badge-accent' : 'badge-warning'}`}>

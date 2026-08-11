@@ -16,13 +16,39 @@ export default function ManageOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+      // Fetch orders directly without complex joins that require PostgREST foreign key cache
       const { data, error } = await supabase
         .from('orders')
-        .select('*, profiles(name, phone)')
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setOrders(data || []);
+      if (error) {
+        console.error('Error fetching orders:', error);
+        throw error;
+      }
+
+      if (data && data.length > 0) {
+        const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+        let profileMap = new Map();
+        if (userIds.length > 0) {
+          const { data: profilesData, error: profileErr } = await supabase
+            .from('profiles')
+            .select('id, name, phone')
+            .in('id', userIds);
+          
+          if (!profileErr && profilesData) {
+            profileMap = new Map(profilesData.map(p => [p.id, p]));
+          }
+        }
+
+        const enriched = data.map(o => ({
+          ...o,
+          profiles: profileMap.get(o.user_id) || null,
+        }));
+        setOrders(enriched);
+      } else {
+        setOrders([]);
+      }
     } catch (err) {
       console.error('Error:', err);
     } finally {
@@ -145,7 +171,7 @@ export default function ManageOrders() {
                         #{order.id.slice(0, 8).toUpperCase()}
                       </div>
                       <div className="order-customer-name">
-                        {order.profiles?.name || 'Walk-in Customer'}
+                        {order.profiles?.name || 'Customer'}
                       </div>
                       {order.profiles?.phone && (
                         <div className="order-customer-phone">📞 {order.profiles.phone}</div>
@@ -218,7 +244,7 @@ export default function ManageOrders() {
           <div className="glass-panel empty-state">
             <span className="empty-state-icon">📋</span>
             <h3>No orders in this category</h3>
-            <p>Customer orders will appear here when placed.</p>
+            <p>Customer orders will appear here as soon as they are placed.</p>
           </div>
         )}
       </div>

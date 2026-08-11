@@ -134,7 +134,7 @@ export default function OrderSuccess() {
               🛍️ Continue Shopping
             </Link>
             <a
-              href={`https://wa.me/916385119182?text=Hi!%20I%20just%20placed%20an%20order%20(ID:%20${order?.id?.slice(0, 8).toUpperCase()}).%20Please%20confirm.`}
+              href={`https://wa.me/918610241219?text=Hi!%20I%20just%20placed%20an%20order%20(ID:%20${order?.id?.slice(0, 8).toUpperCase()}).%20Please%20confirm.`}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline"

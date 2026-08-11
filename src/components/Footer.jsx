@@ -65,13 +65,13 @@ export default function Footer() {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 6px 14px;
+          padding: 8px 18px;
           background: rgba(255, 255, 255, 0.6);
           border: 1px solid rgba(255, 255, 255, 0.85);
           border-radius: var(--radius-full);
           color: var(--color-text);
-          font-size: 0.88rem;
-          font-weight: 600;
+          font-size: 0.92rem;
+          font-weight: 700;
           text-decoration: none;
           transition: all 0.2s ease;
           width: fit-content;
@@ -130,21 +130,15 @@ export default function Footer() {
             <div>
               <div className="footer-section-heading">Contact & Ordering</div>
               <div className="footer-contact-list">
-                <a href="tel:+916385119182" className="footer-contact-pill">
-                  <span>📞 63851 19182</span>
-                </a>
-                <a href="tel:+919094058494" className="footer-contact-pill">
-                  <span>📞 90940 58494</span>
-                </a>
                 <a href="tel:+918610241219" className="footer-contact-pill">
                   <span>📞 86102 41219</span>
                 </a>
                 <a
-                  href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
+                  href="https://wa.me/918610241219?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-contact-pill"
-                  style={{ background: 'rgba(37, 211, 102, 0.12)', color: '#166534', borderColor: 'rgba(37, 211, 102, 0.3)' }}
+                  style={{ background: 'rgba(37, 211, 102, 0.14)', color: '#166534', borderColor: 'rgba(37, 211, 102, 0.35)' }}
                 >
                   <span>💬 Chat on WhatsApp</span>
                 </a>
@@ -169,7 +163,7 @@ export default function Footer() {
       </footer>
 
       <a
-        href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
+        href="https://wa.me/918610241219?text=Hi%20AR%20Rahman%20Shopping!%20I%20have%20an%20enquiry."
         target="_blank"
         rel="noopener noreferrer"
         className="whatsapp-fab"

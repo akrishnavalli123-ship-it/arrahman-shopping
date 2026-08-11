@@ -229,7 +229,7 @@ export default function HeroBanner() {
                   🛍️ Explore Catalog
                 </a>
                 <a
-                  href="https://wa.me/916385119182?text=Hi%20AR%20Rahman%20Shopping!%20I%20would%20like%20to%20place%20an%20order."
+                  href="https://wa.me/918610241219?text=Hi%20AR%20Rahman%20Shopping!%20I%20would%20like%20to%20place%20an%20order."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline btn-lg"
