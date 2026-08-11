@@ -14,6 +14,12 @@ export default function Cart() {
   const handlePlaceOrder = async () => {
     if (cartItems.length === 0) return;
 
+    if (!user) {
+      showToast('Please sign in to complete your order! 🔐', 'warning');
+      navigate('/login', { state: { from: { pathname: '/cart' } } });
+      return;
+    }
+
     setPlacingOrder(true);
     try {
       const orderItems = cartItems.map(item => ({

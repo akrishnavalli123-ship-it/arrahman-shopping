@@ -1,26 +1,13 @@
 import { Link } from 'react-router';
-import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
 export default function ProductCard({ product }) {
-  const { user, setPendingAction } = useAuth();
   const { addToCart } = useCart();
 
   const handleAddToCart = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-
-    if (!user) {
-      setPendingAction({
-        type: 'add_to_cart',
-        productId: product.id,
-        returnTo: window.location.pathname,
-      });
-      window.location.href = '/login';
-      return;
-    }
-
-    await addToCart(product.id);
+    await addToCart(product.id, 1, product);
   };
 
   const isOutOfStock = product.stock_status === 'out_of_stock';

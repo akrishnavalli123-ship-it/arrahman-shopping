@@ -9,7 +9,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, setPendingAction } = useAuth();
+  const { user } = useAuth();
   const { addToCart } = useCart();
 
   const [product, setProduct] = useState(null);
@@ -53,34 +53,16 @@ export default function ProductDetail() {
   };
 
   const handleAddToCart = async () => {
-    if (!user) {
-      setPendingAction({
-        type: 'add_to_cart',
-        productId: product.id,
-        returnTo: `/product/${product.id}`,
-      });
-      navigate('/login');
-      return;
-    }
-
+    if (!product) return;
     setAddingToCart(true);
-    await addToCart(product.id, quantity);
+    await addToCart(product.id, quantity, product);
     setAddingToCart(false);
   };
 
   const handleBuyNow = async () => {
-    if (!user) {
-      setPendingAction({
-        type: 'buy_now',
-        productId: product.id,
-        returnTo: `/product/${product.id}`,
-      });
-      navigate('/login');
-      return;
-    }
-
+    if (!product) return;
     setAddingToCart(true);
-    await addToCart(product.id, quantity);
+    await addToCart(product.id, quantity, product);
     setAddingToCart(false);
     navigate('/cart');
   };

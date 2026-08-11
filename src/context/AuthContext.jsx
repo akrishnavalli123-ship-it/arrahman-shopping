@@ -9,7 +9,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   // Stores a pending action to execute after login (e.g., add-to-cart)
-  const [pendingAction, setPendingAction] = useState(null);
+  const [pendingAction, setPendingActionState] = useState(null);
 
   // Fetch user profile (role, name, phone) from profiles table
   const fetchProfile = useCallback(async (userId) => {
@@ -96,21 +96,21 @@ export function AuthProvider({ children }) {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     setProfile(null);
-    setPendingAction(null);
+    setPendingActionState(null);
+    sessionStorage.removeItem('pendingAction');
     return { error };
   };
 
   // Store a pending action for post-login execution
   const storePendingAction = useCallback((action) => {
-    setPendingAction(action);
-    // Also persist to sessionStorage for page refresh scenarios
+    setPendingActionState(action);
     sessionStorage.setItem('pendingAction', JSON.stringify(action));
   }, []);
 
   // Get and clear the pending action
   const consumePendingAction = useCallback(() => {
     const action = pendingAction || JSON.parse(sessionStorage.getItem('pendingAction') || 'null');
-    setPendingAction(null);
+    setPendingActionState(null);
     sessionStorage.removeItem('pendingAction');
     return action;
   }, [pendingAction]);
@@ -127,6 +127,7 @@ export function AuthProvider({ children }) {
     signIn,
     signOut,
     storePendingAction,
+    setPendingAction: storePendingAction,
     consumePendingAction,
   };
 
