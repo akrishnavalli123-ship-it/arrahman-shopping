@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import {
+  collection,
+  getCountFromServer,
+  query,
+  where,
+  orderBy,
+  limit,
+  getDocs,
+  doc,
+  getDoc
+} from 'firebase/firestore';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function Dashboard() {
@@ -20,38 +31,51 @@ export default function Dashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      const [catRes, prodRes, orderRes, pendingRes, recentRes] = await Promise.all([
-        supabase.from('categories').select('id', { count: 'exact', head: true }),
-        supabase.from('products').select('id', { count: 'exact', head: true }),
-        supabase.from('orders').select('id', { count: 'exact', head: true }),
-        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'placed'),
-        supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(5),
+
+      // Fetch aggregations using getCountFromServer
+      const [catCountSnap, prodCountSnap, orderCountSnap, pendingCountSnap] = await Promise.all([
+        getCountFromServer(collection(db, 'categories')),
+        getCountFromServer(collection(db, 'products')),
+        getCountFromServer(collection(db, 'orders')),
+        getCountFromServer(query(collection(db, 'orders'), where('status', '==', 'placed'))),
       ]);
 
-      let enrichedRecent = recentRes.data || [];
+      // Fetch 5 most recent orders
+      const recentQuery = query(
+        collection(db, 'orders'),
+        orderBy('created_at', 'desc'),
+        limit(5)
+      );
+      const recentSnap = await getDocs(recentQuery);
+      
+      let enrichedRecent = recentSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+
+      // Enrich orders with profiles
       if (enrichedRecent.length > 0) {
         const userIds = [...new Set(enrichedRecent.map(o => o.user_id).filter(Boolean))];
         if (userIds.length > 0) {
-          const { data: profilesData } = await supabase
-            .from('profiles')
-            .select('id, name')
-            .in('id', userIds);
-          
-          if (profilesData) {
-            const map = new Map(profilesData.map(p => [p.id, p]));
-            enrichedRecent = enrichedRecent.map(o => ({
-              ...o,
-              profiles: map.get(o.user_id) || null,
-            }));
-          }
+          const profilePromises = userIds.map(async (uid) => {
+            const profileSnap = await getDoc(doc(db, 'profiles', uid));
+            return [uid, profileSnap.exists() ? profileSnap.data() : null];
+          });
+          const profileResults = await Promise.all(profilePromises);
+          const profileMap = new Map(profileResults);
+
+          enrichedRecent = enrichedRecent.map(o => ({
+            ...o,
+            profiles: profileMap.get(o.user_id) || null,
+          }));
         }
       }
 
       setStats({
-        categories: catRes.count || 0,
-        products: prodRes.count || 0,
-        orders: orderRes.count || 0,
-        pendingOrders: pendingRes.count || 0,
+        categories: catCountSnap.data().count || 0,
+        products: prodCountSnap.data().count || 0,
+        orders: orderCountSnap.data().count || 0,
+        pendingOrders: pendingCountSnap.data().count || 0,
       });
       setRecentOrders(enrichedRecent);
     } catch (err) {
@@ -178,7 +202,7 @@ export default function Dashboard() {
       <div>
         <div className="admin-dash-header">
           <h1 className="dash-title">Store Operations Dashboard</h1>
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
             Real-time retail overview, sales metrics, and catalog status.
           </p>
         </div>

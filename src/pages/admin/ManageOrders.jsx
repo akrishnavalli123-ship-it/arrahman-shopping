@@ -1,5 +1,14 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import {
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  updateDoc,
+  query,
+  orderBy
+} from 'firebase/firestore';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageOrders() {
@@ -16,32 +25,30 @@ export default function ManageOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      // Fetch orders directly without complex joins that require PostgREST foreign key cache
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
+      
+      const ordersQuery = query(collection(db, 'orders'), orderBy('created_at', 'desc'));
+      const qSnap = await getDocs(ordersQuery);
+      
+      const ordersList = qSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
 
-      if (error) {
-        console.error('Error fetching orders:', error);
-        throw error;
-      }
-
-      if (data && data.length > 0) {
-        const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+      if (ordersList.length > 0) {
+        const userIds = [...new Set(ordersList.map(o => o.user_id).filter(Boolean))];
         let profileMap = new Map();
+        
         if (userIds.length > 0) {
-          const { data: profilesData, error: profileErr } = await supabase
-            .from('profiles')
-            .select('id, name, phone')
-            .in('id', userIds);
+          const profilePromises = userIds.map(async (uid) => {
+            const profileSnap = await getDoc(doc(db, 'profiles', uid));
+            return [uid, profileSnap.exists() ? profileSnap.data() : null];
+          });
           
-          if (!profileErr && profilesData) {
-            profileMap = new Map(profilesData.map(p => [p.id, p]));
-          }
+          const profileResults = await Promise.all(profilePromises);
+          profileMap = new Map(profileResults);
         }
 
-        const enriched = data.map(o => ({
+        const enriched = ordersList.map(o => ({
           ...o,
           profiles: profileMap.get(o.user_id) || null,
         }));
@@ -50,7 +57,7 @@ export default function ManageOrders() {
         setOrders([]);
       }
     } catch (err) {
-      console.error('Error:', err);
+      console.error('Error fetching orders:', err);
     } finally {
       setLoading(false);
     }
@@ -59,12 +66,7 @@ export default function ManageOrders() {
   const handleStatusUpdate = async (orderId, newStatus) => {
     setUpdatingStatus(orderId);
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: newStatus })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await updateDoc(doc(db, 'orders', orderId), { status: newStatus });
       fetchOrders();
     } catch (err) {
       console.error('Status update error:', err);

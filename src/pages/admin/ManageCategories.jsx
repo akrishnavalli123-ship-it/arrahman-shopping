@@ -1,5 +1,17 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import {
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  where,
+  limit
+} from 'firebase/firestore';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageCategories() {
@@ -18,13 +30,14 @@ export default function ManageCategories() {
 
   const fetchCategories = async () => {
     try {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .order('display_order', { ascending: true });
-
-      if (error) throw error;
-      setCategories(data || []);
+      setLoading(true);
+      const catQuery = query(collection(db, 'categories'), orderBy('display_order', 'asc'));
+      const qSnap = await getDocs(catQuery);
+      const fetched = qSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+      setCategories(fetched || []);
     } catch (err) {
       console.error('Error fetching categories:', err);
     } finally {
@@ -38,27 +51,17 @@ export default function ManageCategories() {
     setError('');
 
     try {
+      const payload = {
+        name: formData.name,
+        image_url: formData.image_url || null,
+        display_order: parseInt(formData.display_order) || 0,
+      };
+
       if (editingId) {
-        const { error } = await supabase
-          .from('categories')
-          .update({
-            name: formData.name,
-            image_url: formData.image_url || null,
-            display_order: formData.display_order,
-          })
-          .eq('id', editingId);
-
-        if (error) throw error;
+        await updateDoc(doc(db, 'categories', editingId), payload);
       } else {
-        const { error } = await supabase
-          .from('categories')
-          .insert({
-            name: formData.name,
-            image_url: formData.image_url || null,
-            display_order: formData.display_order || categories.length + 1,
-          });
-
-        if (error) throw error;
+        const newDocRef = doc(collection(db, 'categories')); // Auto ID
+        await setDoc(newDocRef, payload);
       }
 
       setShowForm(false);
@@ -80,31 +83,30 @@ export default function ManageCategories() {
   };
 
   const handleDelete = async (cat) => {
-    const { count, error: countError } = await supabase
-      .from('products')
-      .select('id', { count: 'exact', head: true })
-      .eq('category_id', cat.id);
+    setError('');
+    try {
+      // Query Firestore products to see if any references this category ID
+      const prodQuery = query(
+        collection(db, 'products'),
+        where('category_id', '==', cat.id),
+        limit(1)
+      );
+      const prodSnap = await getDocs(prodQuery);
 
-    if (countError) {
-      setError('Failed to check products');
-      return;
-    }
+      if (!prodSnap.empty) {
+        setDeleteWarning({
+          category: cat,
+          productCount: prodSnap.size, // Will be at least 1
+        });
+        return;
+      }
 
-    if (count > 0) {
-      setDeleteWarning({
-        category: cat,
-        productCount: count,
-      });
-      return;
-    }
-
-    if (window.confirm(`Delete "${cat.name}"? This cannot be undone.`)) {
-      const { error } = await supabase.from('categories').delete().eq('id', cat.id);
-      if (error) {
-        setError(error.message);
-      } else {
+      if (window.confirm(`Delete "${cat.name}"? This cannot be undone.`)) {
+        await deleteDoc(doc(db, 'categories', cat.id));
         fetchCategories();
       }
+    } catch (err) {
+      setError('Failed to delete category: ' + err.message);
     }
   };
 
@@ -131,7 +133,7 @@ export default function ManageCategories() {
           border: 1px solid rgba(255, 255, 255, 0.9);
           border-radius: var(--radius-xl);
           padding: 24px;
-          box-shadow: 0 20px 50px rgba(0,0,0,0.04), inset 0 1.5px 2px rgba(255,255,255,1);
+          box-shadow: 0 20px 50px rgba(0,0,0,0.04), inset 0 1.5px 2px rgba(255, 255, 255, 1);
           overflow-x: auto;
         }
         .cat-thumb-lens {
@@ -191,7 +193,7 @@ export default function ManageCategories() {
           <div className="glass-panel" style={{ padding: '20px', marginBottom: '24px', background: 'rgba(217, 119, 6, 0.12)', borderColor: 'rgba(217, 119, 6, 0.3)' }}>
             <h4 style={{ color: '#B45309', marginBottom: '4px' }}>Cannot Delete "{deleteWarning.category.name}"</h4>
             <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
-              This category currently contains <strong>{deleteWarning.productCount}</strong> products. Reassign or delete those products before deleting this category.
+              This category currently contains products. Reassign or delete those products before deleting this category.
             </p>
             <button className="btn btn-outline btn-sm" onClick={() => setDeleteWarning(null)} style={{ marginTop: '12px' }}>
               Dismiss

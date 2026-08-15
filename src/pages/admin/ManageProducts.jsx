@@ -1,5 +1,16 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { db, storage } from '../../lib/firebase';
+import {
+  collection,
+  getDocs,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy
+} from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageProducts() {
@@ -26,15 +37,32 @@ export default function ManageProducts() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [prodRes, catRes] = await Promise.all([
-        supabase.from('products').select('*, categories(name)').order('created_at', { ascending: false }),
-        supabase.from('categories').select('*').order('display_order'),
+      
+      const [prodSnap, catSnap] = await Promise.all([
+        getDocs(collection(db, 'products')),
+        getDocs(query(collection(db, 'categories'), orderBy('display_order')))
       ]);
 
-      setProducts(prodRes.data || []);
-      setCategories(catRes.data || []);
+      const catList = catSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+
+      const catMap = new Map(catList.map(c => [c.id, c]));
+
+      const prodList = prodSnap.docs.map(docSnap => {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          ...data,
+          categories: catMap.get(data.category_id) || null
+        };
+      });
+
+      setProducts(prodList);
+      setCategories(catList);
     } catch (err) {
-      console.error('Error:', err);
+      console.error('Error fetching data:', err);
     } finally {
       setLoading(false);
     }
@@ -49,19 +77,13 @@ export default function ManageProducts() {
 
     try {
       const fileExt = file.name.split('.').pop();
-      const filePath = `${crypto.randomUUID()}.${fileExt}`;
+      const filePath = `product-images/${crypto.randomUUID()}.${fileExt}`;
+      const storageRef = ref(storage, filePath);
 
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, file, { cacheControl: '3600', upsert: false });
+      await uploadBytes(storageRef, file);
+      const downloadUrl = await getDownloadURL(storageRef);
 
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
-
-      setFormData(prev => ({ ...prev, image_url: urlData.publicUrl }));
+      setFormData(prev => ({ ...prev, image_url: downloadUrl }));
     } catch (err) {
       setError('Image upload failed: ' + err.message);
     } finally {
@@ -85,11 +107,11 @@ export default function ManageProducts() {
       };
 
       if (editingId) {
-        const { error } = await supabase.from('products').update(payload).eq('id', editingId);
-        if (error) throw error;
+        await updateDoc(doc(db, 'products', editingId), payload);
       } else {
-        const { error } = await supabase.from('products').insert(payload);
-        if (error) throw error;
+        payload.created_at = new Date().toISOString();
+        const newDocRef = doc(collection(db, 'products'));
+        await setDoc(newDocRef, payload);
       }
 
       setShowForm(false);
@@ -112,6 +134,7 @@ export default function ManageProducts() {
       category_id: product.category_id,
       image_url: product.image_url || '',
       stock_status: product.stock_status,
+      created_at: product.created_at || null
     });
     setShowForm(true);
     setError('');
@@ -120,11 +143,11 @@ export default function ManageProducts() {
   const handleDelete = async (product) => {
     if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
 
-    const { error } = await supabase.from('products').delete().eq('id', product.id);
-    if (error) {
-      setError(error.message);
-    } else {
+    try {
+      await deleteDoc(doc(db, 'products', product.id));
       fetchData();
+    } catch (err) {
+      setError('Failed to delete product: ' + err.message);
     }
   };
 

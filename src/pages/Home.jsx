@@ -1,8 +1,20 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { collection, getDocs, query, orderBy, writeBatch, doc } from 'firebase/firestore';
 import HeroBanner from '../components/HeroBanner';
 import CategoryCard from '../components/CategoryCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+
+const SEED_CATEGORIES = [
+  { name: 'Dry Fruits', display_order: 1, image_url: null },
+  { name: 'Stationeries', display_order: 2, image_url: null },
+  { name: 'Fancy Items', display_order: 3, image_url: null },
+  { name: 'Gifts & Toys', display_order: 4, image_url: null },
+  { name: 'Cosmetics', display_order: 5, image_url: null },
+  { name: 'Hand Bag', display_order: 6, image_url: null },
+  { name: 'Plastic Items', display_order: 7, image_url: null },
+  { name: 'House Keeping', display_order: 8, image_url: null }
+];
 
 export default function Home() {
   const [categories, setCategories] = useState([]);
@@ -14,13 +26,37 @@ export default function Home() {
 
   const fetchCategories = async () => {
     try {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .order('display_order', { ascending: true });
+      setLoading(true);
+      const catQuery = query(collection(db, 'categories'), orderBy('display_order', 'asc'));
+      const qSnap = await getDocs(catQuery);
+      
+      let fetchedCategories = qSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
 
-      if (error) throw error;
-      setCategories(data || []);
+      // Auto-seed if Firestore categories collection is empty
+      if (fetchedCategories.length === 0) {
+        console.log('Seeding initial categories to Firestore...');
+        const batch = writeBatch(db);
+        
+        SEED_CATEGORIES.forEach((cat) => {
+          // Use name as ID or auto ID, let's use auto ID
+          const newDocRef = doc(collection(db, 'categories'));
+          batch.set(newDocRef, cat);
+        });
+
+        await batch.commit();
+        
+        // Re-fetch
+        const newSnap = await getDocs(catQuery);
+        fetchedCategories = newSnap.docs.map(docSnap => ({
+          id: docSnap.id,
+          ...docSnap.data()
+        }));
+      }
+
+      setCategories(fetchedCategories);
     } catch (err) {
       console.error('Error fetching categories:', err);
     } finally {

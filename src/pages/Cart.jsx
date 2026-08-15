@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -32,21 +33,22 @@ export default function Cart() {
 
       const total = getCartTotal();
 
-      const { data: order, error } = await supabase
-        .from('orders')
-        .insert({
-          user_id: user.id,
-          items: orderItems,
-          total: total,
-          status: 'placed',
-        })
-        .select()
-        .single();
+      const ordersColl = collection(db, 'orders');
+      const orderRef = doc(ordersColl); // Auto ID
 
-      if (error) throw error;
+      const orderPayload = {
+        id: orderRef.id,
+        user_id: user.uid,
+        items: orderItems,
+        total: total,
+        status: 'placed',
+        created_at: new Date().toISOString()
+      };
 
+      await setDoc(orderRef, orderPayload);
       await clearCart();
-      navigate(`/order-success/${order.id}`);
+      
+      navigate(`/order-success/${orderRef.id}`);
     } catch (err) {
       console.error('Error placing order:', err);
       showToast('Failed to place order. Please try again.', 'error');
@@ -76,7 +78,7 @@ export default function Cart() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          box-shadow: 0 15px 35px rgba(0,0,0,0.03), inset 0 1.5px 2px rgba(255,255,255,1);
+          box-shadow: 0 15px 35px rgba(0,0,0,0.03), inset 0 1.5px 2px rgba(255, 255, 255, 1);
         }
         .cart-title {
           font-size: 1.8rem;

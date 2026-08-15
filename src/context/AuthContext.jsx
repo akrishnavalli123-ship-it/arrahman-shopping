@@ -1,30 +1,34 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { auth, db } from '../lib/firebase';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   // Stores a pending action to execute after login (e.g., add-to-cart)
   const [pendingAction, setPendingActionState] = useState(null);
 
-  // Fetch user profile (role, name, phone) from profiles table
+  // Fetch user profile (role, name, phone) from Firestore profiles collection
   const fetchProfile = useCallback(async (userId) => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
+      const docRef = doc(db, 'profiles', userId);
+      const docSnap = await getDoc(docRef);
 
-      if (error) {
-        console.error('Error fetching profile:', error);
+      if (docSnap.exists()) {
+        return docSnap.data();
+      } else {
+        console.warn('Profile document not found for uid:', userId);
         return null;
       }
-      return data;
     } catch (err) {
       console.error('Profile fetch error:', err);
       return null;
@@ -32,73 +36,70 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(async ({ data: { session: currentSession } }) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      if (currentSession?.user) {
-        const profileData = await fetchProfile(currentSession.user.id);
+    // Listen for auth state changes in Firebase
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        const profileData = await fetchProfile(currentUser.uid);
         setProfile(profileData);
+      } else {
+        setProfile(null);
       }
       setLoading(false);
     });
 
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, currentSession) => {
-        setSession(currentSession);
-        setUser(currentSession?.user ?? null);
-        if (currentSession?.user) {
-          const profileData = await fetchProfile(currentSession.user.id);
-          setProfile(profileData);
-        } else {
-          setProfile(null);
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
+    return () => unsubscribe();
   }, [fetchProfile]);
 
   // Sign up with email + password + name + phone
   const signUp = async (email, password, name, phone) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name, phone },
-      },
-    });
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const currentUser = userCredential.user;
 
-    if (error) return { error };
+      const profileData = {
+        name,
+        phone: phone || '',
+        role: 'customer',
+        created_at: new Date().toISOString()
+      };
 
-    // Update profile with phone if user was created
-    if (data.user) {
-      await supabase
-        .from('profiles')
-        .update({ name, phone })
-        .eq('id', data.user.id);
+      // Create profile document in Firestore
+      await setDoc(doc(db, 'profiles', currentUser.uid), profileData);
+      
+      setUser(currentUser);
+      setProfile(profileData);
+
+      return { data: { user: currentUser }, error: null };
+    } catch (error) {
+      console.error('Error signing up:', error);
+      return { data: null, error };
     }
-
-    return { data, error: null };
   };
 
   // Sign in with email + password
   const signIn = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    return { data, error };
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      return { data: userCredential, error: null };
+    } catch (error) {
+      console.error('Error signing in:', error);
+      return { data: null, error };
+    }
   };
 
   // Sign out
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    setProfile(null);
-    setPendingActionState(null);
-    sessionStorage.removeItem('pendingAction');
-    return { error };
+    try {
+      await firebaseSignOut(auth);
+      setProfile(null);
+      setPendingActionState(null);
+      sessionStorage.removeItem('pendingAction');
+      return { error: null };
+    } catch (error) {
+      console.error('Error signing out:', error);
+      return { error };
+    }
   };
 
   // Store a pending action for post-login execution
@@ -118,7 +119,7 @@ export function AuthProvider({ children }) {
   const isAdmin = profile?.role === 'admin';
 
   const value = {
-    session,
+    session: user, // Alias session to user for compatibility
     user,
     profile,
     loading,

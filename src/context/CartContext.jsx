@@ -1,6 +1,15 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
 import { useAuth } from './AuthContext';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  writeBatch
+} from 'firebase/firestore';
 
 const CartContext = createContext(null);
 
@@ -33,7 +42,7 @@ export function CartProvider({ children }) {
     }
   };
 
-  // Fetch cart items from Supabase or LocalStorage
+  // Fetch cart items from Firestore or LocalStorage
   const fetchCart = useCallback(async () => {
     if (!user) {
       const guestItems = getGuestCart();
@@ -43,29 +52,45 @@ export function CartProvider({ children }) {
 
     setLoading(true);
     try {
-      // Check if there are any guest items to merge on login
       const guestItems = getGuestCart();
+      const cartCollRef = collection(db, 'profiles', user.uid, 'cart');
+
+      // Merge guest cart items into Firestore if they exist
       if (guestItems.length > 0) {
         for (const gItem of guestItems) {
-          const { error } = await supabase
-            .from('cart_items')
-            .upsert({
-              user_id: user.id,
-              product_id: gItem.product_id,
-              quantity: gItem.quantity,
-            });
-          if (error) console.error('Error syncing guest item:', error);
+          const itemDocRef = doc(cartCollRef, gItem.product_id);
+          const existingSnap = await getDoc(itemDocRef);
+          
+          let newQty = gItem.quantity;
+          if (existingSnap.exists()) {
+            newQty += existingSnap.data().quantity || 0;
+          }
+          
+          await setDoc(itemDocRef, { quantity: newQty });
         }
         localStorage.removeItem('ar_guest_cart');
       }
 
-      const { data, error } = await supabase
-        .from('cart_items')
-        .select('*, products(*)')
-        .eq('user_id', user.id);
+      // Fetch from Firestore
+      const qSnap = await getDocs(cartCollRef);
+      const items = [];
 
-      if (error) throw error;
-      setCartItems(data || []);
+      for (const docSnap of qSnap.docs) {
+        const productId = docSnap.id;
+        const cartQty = docSnap.data().quantity;
+
+        // Fetch corresponding product details
+        const prodSnap = await getDoc(doc(db, 'products', productId));
+        const product = prodSnap.exists() ? { id: productId, ...prodSnap.data() } : null;
+
+        items.push({
+          product_id: productId,
+          quantity: cartQty,
+          products: product,
+        });
+      }
+
+      setCartItems(items);
     } catch (err) {
       console.error('Error fetching cart:', err);
     } finally {
@@ -85,8 +110,8 @@ export function CartProvider({ children }) {
         // Guest user: handle locally
         let productData = productFallback;
         if (!productData) {
-          const { data } = await supabase.from('products').select('*').eq('id', productId).single();
-          productData = data;
+          const prodSnap = await getDoc(doc(db, 'products', productId));
+          productData = prodSnap.exists() ? { id: productId, ...prodSnap.data() } : null;
         }
 
         const guestItems = getGuestCart();
@@ -109,25 +134,16 @@ export function CartProvider({ children }) {
         return true;
       }
 
-      // Logged in user: sync with Supabase
-      const existing = cartItems.find(item => item.product_id === productId);
-
-      if (existing) {
-        const newQty = existing.quantity + quantity;
-        const { error } = await supabase
-          .from('cart_items')
-          .update({ quantity: newQty })
-          .eq('user_id', user.id)
-          .eq('product_id', productId);
-
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('cart_items')
-          .insert({ user_id: user.id, product_id: productId, quantity });
-
-        if (error) throw error;
+      // Logged in user: sync with Firestore
+      const itemDocRef = doc(db, 'profiles', user.uid, 'cart', productId);
+      const existingSnap = await getDoc(itemDocRef);
+      
+      let newQty = quantity;
+      if (existingSnap.exists()) {
+        newQty += existingSnap.data().quantity || 0;
       }
+
+      await setDoc(itemDocRef, { quantity: newQty });
 
       await fetchCart();
       showToast('Added to cart! 🛒');
@@ -157,13 +173,8 @@ export function CartProvider({ children }) {
     }
 
     try {
-      const { error } = await supabase
-        .from('cart_items')
-        .update({ quantity })
-        .eq('user_id', user.id)
-        .eq('product_id', productId);
-
-      if (error) throw error;
+      const itemDocRef = doc(db, 'profiles', user.uid, 'cart', productId);
+      await setDoc(itemDocRef, { quantity });
       await fetchCart();
     } catch (err) {
       console.error('Error updating quantity:', err);
@@ -182,13 +193,8 @@ export function CartProvider({ children }) {
     }
 
     try {
-      const { error } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('product_id', productId);
-
-      if (error) throw error;
+      const itemDocRef = doc(db, 'profiles', user.uid, 'cart', productId);
+      await deleteDoc(itemDocRef);
       await fetchCart();
       showToast('Removed from cart');
     } catch (err) {
@@ -206,12 +212,15 @@ export function CartProvider({ children }) {
     }
 
     try {
-      const { error } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('user_id', user.id);
+      const cartCollRef = collection(db, 'profiles', user.uid, 'cart');
+      const qSnap = await getDocs(cartCollRef);
+      
+      const batch = writeBatch(db);
+      qSnap.docs.forEach((docSnap) => {
+        batch.delete(docSnap.ref);
+      });
+      await batch.commit();
 
-      if (error) throw error;
       setCartItems([]);
     } catch (err) {
       console.error('Error clearing cart:', err);

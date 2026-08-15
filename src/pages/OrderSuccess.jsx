@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function OrderSuccess() {
@@ -14,14 +15,10 @@ export default function OrderSuccess() {
 
   const fetchOrder = async () => {
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) throw error;
-      setOrder(data);
+      const orderSnap = await getDoc(doc(db, 'orders', id));
+      if (orderSnap.exists()) {
+        setOrder({ id: orderSnap.id, ...orderSnap.data() });
+      }
     } catch (err) {
       console.error('Error fetching order:', err);
     } finally {

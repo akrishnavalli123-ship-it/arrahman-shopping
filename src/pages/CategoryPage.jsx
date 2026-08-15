@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -19,22 +20,23 @@ export default function CategoryPage() {
   const fetchCategoryAndProducts = async () => {
     try {
       setLoading(true);
-      const { data: catData, error: catError } = await supabase
-        .from('categories')
-        .select('*')
-        .eq('id', id)
-        .single();
+      
+      // Fetch category doc
+      const catSnap = await getDoc(doc(db, 'categories', id));
+      if (catSnap.exists()) {
+        setCategory({ id: catSnap.id, ...catSnap.data() });
+      }
 
-      if (catError) throw catError;
-      setCategory(catData);
+      // Fetch products in category
+      const prodQuery = query(collection(db, 'products'), where('category_id', '==', id));
+      const prodSnap = await getDocs(prodQuery);
+      
+      const fetchedProducts = prodSnap.docs.map(docSnap => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
 
-      const { data: prodData, error: prodError } = await supabase
-        .from('products')
-        .select('*')
-        .eq('category_id', id);
-
-      if (prodError) throw prodError;
-      setProducts(prodData || []);
+      setProducts(fetchedProducts);
     } catch (err) {
       console.error('Error fetching category/products:', err);
     } finally {
@@ -50,7 +52,10 @@ export default function CategoryPage() {
     if (sortBy === 'price_asc') return a.price - b.price;
     if (sortBy === 'price_desc') return b.price - a.price;
     if (sortBy === 'name') return a.name.localeCompare(b.name);
-    return new Date(b.created_at) - new Date(a.created_at);
+    // Sort by created_at timestamp
+    const timeA = a.created_at?.seconds || new Date(a.created_at).getTime() || 0;
+    const timeB = b.created_at?.seconds || new Date(b.created_at).getTime() || 0;
+    return timeB - timeA;
   });
 
   if (loading) {

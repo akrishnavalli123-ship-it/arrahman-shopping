@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { doc, getDoc, collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
@@ -26,24 +27,41 @@ export default function ProductDetail() {
   const fetchProductAndRelated = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('products')
-        .select('*, categories(id, name)')
-        .eq('id', id)
-        .single();
+      
+      // Fetch product document
+      const prodSnap = await getDoc(doc(db, 'products', id));
+      if (!prodSnap.exists()) {
+        setProduct(null);
+        setLoading(false);
+        return;
+      }
 
-      if (error) throw error;
-      setProduct(data);
+      const prodData = { id: prodSnap.id, ...prodSnap.data() };
 
-      if (data?.category_id) {
-        const { data: related } = await supabase
-          .from('products')
-          .select('*')
-          .eq('category_id', data.category_id)
-          .neq('id', id)
-          .limit(4);
+      // Fetch category document
+      if (prodData.category_id) {
+        const catSnap = await getDoc(doc(db, 'categories', prodData.category_id));
+        if (catSnap.exists()) {
+          prodData.categories = { id: catSnap.id, ...catSnap.data() };
+        }
+      }
 
-        setRelatedProducts(related || []);
+      setProduct(prodData);
+
+      // Fetch related products
+      if (prodData.category_id) {
+        const relatedQuery = query(
+          collection(db, 'products'),
+          where('category_id', '==', prodData.category_id),
+          limit(5)
+        );
+        const relatedSnap = await getDocs(relatedQuery);
+        const relatedList = relatedSnap.docs
+          .map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
+          .filter(p => p.id !== id)
+          .slice(0, 4);
+
+        setRelatedProducts(relatedList);
       }
     } catch (err) {
       console.error('Error fetching product:', err);
@@ -183,7 +201,7 @@ export default function ProductDetail() {
           border: 1.5px solid rgba(255, 255, 255, 0.95);
           border-radius: var(--radius-full);
           padding: 4px 8px;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.03), inset 0 1px 1px rgba(255,255,255,1);
+          box-shadow: 0 4px 15px rgba(0,0,0,0.03), inset 0 1px 1px rgba(255, 255, 255, 1);
         }
         .qty-glass-btn {
           width: 36px; height: 36px;
