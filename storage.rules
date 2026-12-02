@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/profiles/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /{folder}/{allPaths=**} {
+      allow read: if folder in ['product-images', 'category-images'];
+      allow create, update: if folder in ['product-images', 'category-images']
+        && isAdmin()
+        && request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if folder in ['product-images', 'category-images']
+        && isAdmin();
+    }
+  }
+}

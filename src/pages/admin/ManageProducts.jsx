@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { db, storage } from '../../lib/firebase';
+import { db } from '../../lib/firebase';
+import { uploadImage, deleteImageByUrl } from '../../lib/storage';
 import {
   collection,
   getDocs,
@@ -10,7 +11,6 @@ import {
   query,
   orderBy
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function ManageProducts() {
@@ -76,13 +76,7 @@ export default function ManageProducts() {
     setError('');
 
     try {
-      const fileExt = file.name.split('.').pop();
-      const filePath = `product-images/${crypto.randomUUID()}.${fileExt}`;
-      const storageRef = ref(storage, filePath);
-
-      await uploadBytes(storageRef, file);
-      const downloadUrl = await getDownloadURL(storageRef);
-
+      const downloadUrl = await uploadImage(file, 'product-images');
       setFormData(prev => ({ ...prev, image_url: downloadUrl }));
     } catch (err) {
       setError('Image upload failed: ' + err.message);
@@ -145,6 +139,7 @@ export default function ManageProducts() {
 
     try {
       await deleteDoc(doc(db, 'products', product.id));
+      await deleteImageByUrl(product.image_url);
       fetchData();
     } catch (err) {
       setError('Failed to delete product: ' + err.message);

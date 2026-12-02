@@ -13,6 +13,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState(null);
   const [loading, setLoading] = useState(true);
   // Stores a pending action to execute after login (e.g., add-to-cart)
   const [pendingAction, setPendingActionState] = useState(null);
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
   // Fetch user profile (role, name, phone) from Firestore profiles collection
   const fetchProfile = useCallback(async (userId) => {
     try {
+      setProfileError(null);
       const docRef = doc(db, 'profiles', userId);
       const docSnap = await getDoc(docRef);
 
@@ -31,9 +33,17 @@ export function AuthProvider({ children }) {
       }
     } catch (err) {
       console.error('Profile fetch error:', err);
+      setProfileError(err.message || 'Failed to read Firestore profile.');
       return null;
     }
   }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!user) return null;
+    const profileData = await fetchProfile(user.uid);
+    setProfile(profileData);
+    return profileData;
+  }, [user, fetchProfile]);
 
   useEffect(() => {
     // Listen for auth state changes in Firebase
@@ -122,8 +132,10 @@ export function AuthProvider({ children }) {
     session: user, // Alias session to user for compatibility
     user,
     profile,
+    profileError,
     loading,
     isAdmin,
+    refreshProfile,
     signUp,
     signIn,
     signOut,

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
+import { uploadImage, deleteImageByUrl } from '../../lib/storage';
 import {
   collection,
   getDocs,
@@ -21,6 +22,7 @@ export default function ManageCategories() {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({ name: '', image_url: '', display_order: 0 });
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [deleteWarning, setDeleteWarning] = useState(null);
 
@@ -42,6 +44,23 @@ export default function ManageCategories() {
       console.error('Error fetching categories:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError('');
+
+    try {
+      const downloadUrl = await uploadImage(file, 'category-images');
+      setFormData(prev => ({ ...prev, image_url: downloadUrl }));
+    } catch (err) {
+      setError('Image upload failed: ' + err.message);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -103,6 +122,7 @@ export default function ManageCategories() {
 
       if (window.confirm(`Delete "${cat.name}"? This cannot be undone.`)) {
         await deleteDoc(doc(db, 'categories', cat.id));
+        await deleteImageByUrl(cat.image_url);
         fetchCategories();
       }
     } catch (err) {
@@ -228,6 +248,21 @@ export default function ManageCategories() {
                   />
                 </div>
                 <div>
+                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Upload Image (Firebase Storage)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={uploading}
+                    style={{ padding: '8px', fontSize: '0.82rem' }}
+                  />
+                  {uploading && (
+                    <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--color-primary)', marginTop: '4px' }}>
+                      Uploading image...
+                    </span>
+                  )}
+                </div>
+                <div>
                   <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '6px' }}>Image URL (Optional)</label>
                   <input
                     type="url"
@@ -237,7 +272,7 @@ export default function ManageCategories() {
                   />
                 </div>
                 <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
-                  <button type="submit" className="btn btn-primary" disabled={saving} style={{ flex: 1 }}>
+                  <button type="submit" className="btn btn-primary" disabled={saving || uploading} style={{ flex: 1 }}>
                     {saving ? 'Saving...' : editingId ? 'Update Category' : 'Create Category'}
                   </button>
                   <button type="button" className="btn btn-outline" onClick={() => { setShowForm(false); setEditingId(null); }}>
